@@ -139,6 +139,46 @@ class ProfilesTest {
     }
 
     @Test
+    void replaceAllSwapsEveryProfileInAndAppliesTheNewOne() {
+        Sample sample = new Sample();
+        TestGame game = new TestGame(sample);
+        game.system().createProfile("PvP");
+        sample.amount.set(9);
+        sample.setEnabled(true);
+        game.system().flush();
+        String saved = game.files.get("profiles/PvP.json");
+        assertThat(saved).isNotNull();
+
+        JsonObject data = new JsonObject();
+        data.add("Fresh", JsonParser.parseString(saved));
+        assertThat(game.system().replaceProfiles(Profiles.Transfer.of("Fresh", data)))
+                .isTrue();
+
+        assertThat(game.system().profiles()).containsExactly("Fresh");
+        assertThat(game.system().activeProfile()).isEqualTo("Fresh");
+        assertThat(sample.amount.get()).isEqualTo(9);
+        assertThat(sample.isEnabled()).isTrue();
+        assertThat(game.files).containsKey("profiles/Fresh.json");
+        assertThat(game.files).doesNotContainKey("profiles/PvP.json");
+    }
+
+    @Test
+    void replaceAllWithNothingLeftFallsBackToDefaults() {
+        Sample sample = new Sample();
+        TestGame game = new TestGame(sample);
+        game.system().createProfile("PvP");
+        sample.amount.set(9);
+        game.system().flush();
+
+        assertThat(game.system().replaceProfiles(Profiles.Transfer.of("PvP", new JsonObject())))
+                .isTrue();
+        assertThat(game.system().profiles()).containsExactly("Default");
+        assertThat(game.system().activeProfile()).isEqualTo("Default");
+        assertThat(sample.amount.get()).isEqualTo(3);
+        assertThat(game.files).doesNotContainKey("profiles/PvP.json");
+    }
+
+    @Test
     void aFormatOneProfileForgetsReplaysOldRecordOnJoin() {
         JsonObject old = JsonParser.parseString("{\"format\":1,\"modules\":{\"replay\":{\"enabled\":true,"
                         + "\"settings\":{\"servers\":true,\"singleplayer\":true}}}}")
