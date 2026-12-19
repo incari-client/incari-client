@@ -5,10 +5,10 @@ Subject: [PATCH] client: Run Incari's work once a tick
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 46d6c0a4baffa2cd3d3e4806907d8cd4e3ae597d..2430d5dde0b4d1049a28e9324e4e3fdcc32d78fa 100644
+index 2a3077416a72d28a247d7fc2bd27cf1b13c34e7c..2a2cd783e57a96aeb5034580f21a6cd9914acb5d 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1831,2 +1831,5 @@
+@@ -1830,2 +1830,5 @@
          this.gui.tick();
 +        // Incari start: Incari's per-tick work (voice chat)
 +        incari.client.IncariTicks.tick(this);

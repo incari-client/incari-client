@@ -6,10 +6,10 @@ Subject: [PATCH] gui: Smooth fonts drawn by the platform, at the GUI scale
 Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 348af1cad0106f2e0612c244d0f2f254a09fd343..f76a5991b0a7f9b966c74526819ff4a380876e91 100644
+index bfbdcffe1cc113ee010a13a535111dce7321b13a..e48cb1548d72adf05b159f61eb6df6b1cacb335f 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1467,2 +1467,5 @@
+@@ -1466,2 +1466,5 @@
          this.window.setGuiScale(guiScale);
 +        // Incari start: smooth fonts are drawn again at the new scale
 +        incari.client.ui.SmoothFont.guiScale(guiScale, this::updateFontOptions);

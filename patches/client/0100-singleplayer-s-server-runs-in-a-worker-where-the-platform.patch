@@ -6,10 +6,10 @@ Subject: [PATCH] client: Singleplayer's server runs in a worker where the
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 1dcfaebae847747049449c34bb296e0a8892d37b..348af1cad0106f2e0612c244d0f2f254a09fd343 100644
+index a6c37f92d9433b7c4428bca39e22bd6e0166b8b7..bfbdcffe1cc113ee010a13a535111dce7321b13a 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1257,3 +1257,6 @@
+@@ -1256,3 +1256,6 @@
          boolean var28 = this.pause;
 -        this.pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
 +        this.pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished()
@@ -17,7 +17,7 @@ index 1dcfaebae847747049449c34bb296e0a8892d37b..348af1cad0106f2e0612c244d0f2f254
 +            || incari.client.singleplayer.WorkerWorlds.pauses(this);
 +            // Incari end
          if (!var28 && this.pause) {
-@@ -1641,3 +1644,6 @@
+@@ -1640,3 +1643,6 @@
      public void pauseGame(final boolean suppressPauseMenuIfWeReallyArePausing) {
 -        boolean canGameReallyBePaused = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
 +        boolean canGameReallyBePaused = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished()
@@ -25,7 +25,7 @@ index 1dcfaebae847747049449c34bb296e0a8892d37b..348af1cad0106f2e0612c244d0f2f254
 +            || incari.client.singleplayer.WorkerWorlds.running();
 +            // Incari end
          this.gui.setPauseScreen(suppressPauseMenuIfWeReallyArePausing, canGameReallyBePaused);
-@@ -2087,2 +2093,12 @@
+@@ -2086,2 +2092,12 @@
          // Incari end
 +        // Incari start: the world's server runs in a worker where the platform has one (ADR 0039)
 +        if (incari.client.singleplayer.WorkerWorlds.load(this, levelSourceAccess, packRepository, worldStem, gameRules, newWorld)) {
@@ -38,7 +38,7 @@ index 1dcfaebae847747049449c34bb296e0a8892d37b..348af1cad0106f2e0612c244d0f2f254
 +        }
 +        // Incari end
          this.disconnectWithProgressScreen();
-@@ -2228,2 +2244,6 @@
+@@ -2227,2 +2243,6 @@
  
 +            // Incari start: a world whose server runs in a worker saves and stops there (ADR 0039)
 +            incari.client.singleplayer.WorkerWorlds.stopAndWait(this);

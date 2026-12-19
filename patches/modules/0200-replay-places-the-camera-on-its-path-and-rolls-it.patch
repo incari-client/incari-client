@@ -6,10 +6,10 @@ Subject: [PATCH] modules: Replay places the camera on its path and rolls it
 Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/Camera.java b/src/main/java/net/minecraft/client/Camera.java
-index fd83c104ab6b47226f5d51881800aa9ad0b6eee1..6c5070e3c416bb72039f36d973718aa653502a9a 100644
+index 15692783dece09e8dc24561987c21f9b0c312d46..a629ad9e8f397288cb61a3d5fd1e0151ed412daa 100644
 --- a/src/main/java/net/minecraft/client/Camera.java
 +++ b/src/main/java/net/minecraft/client/Camera.java
-@@ -280,2 +280,6 @@
+@@ -281,2 +281,6 @@
          // Incari end
 +        // Incari start: a replay's camera path places the camera, and the camera may roll (Replay)
 +        if (incari.client.replay.ReplayCamera.onPath()) { this.setPosition(incari.client.replay.ReplayCamera.x(), incari.client.replay.ReplayCamera.y(), incari.client.replay.ReplayCamera.z()); this.setRotation(incari.client.replay.ReplayCamera.yaw(), incari.client.replay.ReplayCamera.pitch()); }

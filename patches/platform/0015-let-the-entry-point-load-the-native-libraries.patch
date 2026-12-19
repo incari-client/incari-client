@@ -5,10 +5,10 @@ Subject: [PATCH] platform: Let the entry point load the native libraries
 
 
 diff --git a/src/main/java/net/minecraft/client/main/Main.java b/src/main/java/net/minecraft/client/main/Main.java
-index 998dbcfc63e8830cdc489bda2c2454c0a2a4aa86..13b612664ea48508907f8dfc2c444a68e354477c 100644
+index 5f9ca7509005db28c4318567d4f83c7616475fa6..913f7d6dd9a2c355cef308b048dad4d9c3f35222 100644
 --- a/src/main/java/net/minecraft/client/main/Main.java
 +++ b/src/main/java/net/minecraft/client/main/Main.java
-@@ -126,3 +126,5 @@
+@@ -125,3 +125,5 @@
          try {
 -            NativeLibrariesBootstrap.loadLibraries();
 +            // Incari start: the entry point loads native libraries (desktop has them, a page doesn't)

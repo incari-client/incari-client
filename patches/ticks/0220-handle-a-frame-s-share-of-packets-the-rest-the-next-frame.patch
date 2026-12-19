@@ -6,10 +6,10 @@ Subject: [PATCH] ticks: Handle a frame's share of packets, the rest the next
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 5450ca426cbb1506c1f8fcd69d58700a7cf2476f..cd9feff3b3ea98ede8b23c7457d44225997a960e 100644
+index 75f74042c19cc2a0f94071047bd3bc219f804aa3..6e13f6682dcd117d8c0708138eab14c793b43fe2 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1216,3 +1216,3 @@
+@@ -1215,3 +1215,3 @@
                  profiler.push("scheduledPacketProcessing");
 -                this.packetProcessor.processQueuedPackets();
 +                incari.client.PacketPacing.process(this, this.packetProcessor); // Incari: a frame's share of packets (ADR 0084)

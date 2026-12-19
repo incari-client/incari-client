@@ -6,10 +6,10 @@ Subject: [PATCH] render: Let the entry point switch the frame's render step
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index e3b0bbba5659a9294a401c42e3c2e385b95fbc5d..46d6c0a4baffa2cd3d3e4806907d8cd4e3ae597d 100644
+index d5f1408a2b4b4d288e9260c603a7d055d6e4bb60..2a3077416a72d28a247d7fc2bd27cf1b13c34e7c 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1325,3 +1325,7 @@
+@@ -1324,3 +1324,7 @@
                  profiler.pop();
 -                this.gameRenderer.render();
 +                // Incari start: rendering can be switched off (the browser build can boot headless)

@@ -5,10 +5,10 @@ Subject: [PATCH] gui: Auto GUI scale is one step below the largest that fits
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index b7ea9a36241701a82e08ed290fd3e64c7f06b7bf..2a9f155abdb3c5cd6e3218d7d9d95ecb8807a8c9 100644
+index 8d59aafb1885ec54a86e72051f0da9ac225ece6f..503f7c43a49e1b7cfa6623ddc2e90dcba5a24d74 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1472,3 +1472,5 @@
+@@ -1471,3 +1471,5 @@
      public void resizeGui() {
 -        int guiScale = this.window.calculateScale(this.options.guiScale().get(), this.isEnforceUnicode());
 +        // Incari start: Auto, the default, is one step below the largest scale that fits

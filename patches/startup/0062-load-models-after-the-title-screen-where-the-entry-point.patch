@@ -6,10 +6,10 @@ Subject: [PATCH] startup: Load models after the title screen where the entry
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index d525e02b980be8736fda6d7183bbeed7428aaea3..8bf7e1c2baa6e004e93e2c54a3784e8ebbc49c40 100644
+index 1b561a6bdc357e131dc3b32514acac9b8ce82170..ae940560ff3c074739de82baa1bf0519b4aa2c69 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -2078,2 +2078,5 @@
+@@ -2077,2 +2077,5 @@
      ) {
 +        // Incari start: a world needs the models, which may still be loading after the title screen
 +        if (incari.client.startup.DeferredModels.whenReady(() -> this.doWorldLoad(levelSourceAccess, packRepository, worldStem, gameRules, newWorld))) return;

@@ -6,10 +6,10 @@ Subject: [PATCH] decompile: Restore types the decompiler lost in the client
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 815bd73159663250022335a6aa773a485d319c41..7e3509a845a84cacef43ac4ad80063175c88a3b3 100644
+index 962a21b5d4ea86813ab61e5994a18cf5b0488ebf..5e02c3f6ae1d9d36b54d45d26964c8f8e0239d0e 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -2607,3 +2607,3 @@
+@@ -2606,3 +2606,3 @@
      public CompletableFuture<Void> delayTextureReload() {
 -        return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(result -> (CompletionStage<Void>)result);
 +        return this.<CompletableFuture<Void>>submit((java.util.function.Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(result -> (CompletionStage<Void>)result);

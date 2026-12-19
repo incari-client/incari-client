@@ -5,10 +5,10 @@ Subject: [PATCH] text: Draw unchanged world text with last frame's layout
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 8bf7e1c2baa6e004e93e2c54a3784e8ebbc49c40..db8b660802a048274fbfd951dd3938ca6fcdd858 100644
+index ae940560ff3c074739de82baa1bf0519b4aa2c69..eecbd9e30e01d51414d1fcad90b425b0956fdc1d 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -962,2 +962,5 @@
+@@ -961,2 +961,5 @@
          this.fontManager.updateOptions(this.options);
 +        // Incari start: text laid out with the old glyphs goes
 +        incari.client.render.TextLayouts.clear();

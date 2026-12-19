@@ -6,7 +6,7 @@ Subject: [PATCH] datafix: Build the data fixer only when something needs
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 543ad6e8ab91ec1119727ffeeaf2b6f605f4a7ac..d525e02b980be8736fda6d7183bbeed7428aaea3 100644
+index 6fc4ee6c7c4ef8b8857d651d87374b615c1d405c..1b561a6bdc357e131dc3b32514acac9b8ce82170 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -430,3 +430,5 @@
@@ -17,10 +17,10 @@ index 543ad6e8ab91ec1119727ffeeaf2b6f605f4a7ac..d525e02b980be8736fda6d7183bbeed7
 +        // Incari end
          this.gameThread = Thread.currentThread();
 diff --git a/src/main/java/net/minecraft/client/main/Main.java b/src/main/java/net/minecraft/client/main/Main.java
-index 13b612664ea48508907f8dfc2c444a68e354477c..690942c2f4929e7438a9f0d83c75103725f57db0 100644
+index 913f7d6dd9a2c355cef308b048dad4d9c3f35222..0d216eb975d865354aba19b9c6181d459b065514 100644
 --- a/src/main/java/net/minecraft/client/main/Main.java
 +++ b/src/main/java/net/minecraft/client/main/Main.java
-@@ -156,3 +156,5 @@
+@@ -155,3 +155,5 @@
              TracyClient.reportAppInfo("Minecraft Java Edition " + SharedConstants.getCurrentVersion().name());
 -            CompletableFuture<?> dataFixerOptimization = DataFixers.optimize(DataFixTypes.TYPES_FOR_LEVEL_LIST);
 +            // Incari start: none where the data fixer is built only when needed

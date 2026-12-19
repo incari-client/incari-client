@@ -6,10 +6,10 @@ Subject: [PATCH] modules: Let a module turn the camera without the player
 The turn and camera events (ADR 0053): the mouse's turns may be kept from the player and the camera's angles changed (Freelook).
 
 diff --git a/src/main/java/net/minecraft/client/Camera.java b/src/main/java/net/minecraft/client/Camera.java
-index a68dff87412fe36f202a48a6e8a0c28858185470..661869057ebae31c48f4523b3354fbb8319f4aa0 100644
+index 7784d29472162e701115953dcd292f62d6661c59..a5f7677e0cc78f0610e2aaec9b5ffa80ee302190 100644
 --- a/src/main/java/net/minecraft/client/Camera.java
 +++ b/src/main/java/net/minecraft/client/Camera.java
-@@ -274,2 +274,5 @@
+@@ -275,2 +275,5 @@
          this.detached = !this.minecraft.options.getCameraType().isFirstPerson();
 +        // Incari start: a module may turn the camera without the player (Freelook)
 +        if (incari.client.modules.ModuleCamera.camera(this.yRot, this.xRot)) this.setRotation(incari.client.modules.ModuleCamera.yaw(), incari.client.modules.ModuleCamera.pitch());

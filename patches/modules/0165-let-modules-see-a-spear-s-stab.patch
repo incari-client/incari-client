@@ -7,10 +7,10 @@ A piercing weapon's attack returned before the attack hook, so Hit & Kill
 Effects and Reach Display never saw it.
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index c9a92ea46d53f0545fd92052eaf4e95dabaa5802..b7ea9a36241701a82e08ed290fd3e64c7f06b7bf 100644
+index d4828dcd2924fd799ebe4c4395e3ef356e1f99ae..8d59aafb1885ec54a86e72051f0da9ac225ece6f 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1730,2 +1730,5 @@
+@@ -1729,2 +1729,5 @@
                      this.gameMode.piercingAttack(attackAnimation, piercingWeapon);
 +                    // Incari start: modules see a spear's stab too (Hit & Kill Effects, Reach Display)
 +                    incari.client.modules.ModuleInput.stabbed(this.player, this.hitResult);

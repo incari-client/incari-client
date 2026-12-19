@@ -10,7 +10,7 @@ has Mojang's services off, it gets the offline one instead.
 Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index d304aec4608b4aa17ae7fa5b1bccada1ad36c0c9..cda10afa9ee258804588d40fca2b70afc972cadb 100644
+index ef073b5f65fa55685985c9fb330d330cba39b95c..7130b669710a6d490fa3bc3d99acada0981ab71c 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -413,5 +413,7 @@

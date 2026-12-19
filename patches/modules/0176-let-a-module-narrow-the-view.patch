@@ -6,11 +6,11 @@ Subject: [PATCH] modules: Let a module narrow the view
 Zoom holds the world's field of view at a share of the game's; the hand and the HUD keep theirs.
 
 diff --git a/src/main/java/net/minecraft/client/Camera.java b/src/main/java/net/minecraft/client/Camera.java
-index 661869057ebae31c48f4523b3354fbb8319f4aa0..fd83c104ab6b47226f5d51881800aa9ad0b6eee1 100644
+index a5f7677e0cc78f0610e2aaec9b5ffa80ee302190..15692783dece09e8dc24561987c21f9b0c312d46 100644
 --- a/src/main/java/net/minecraft/client/Camera.java
 +++ b/src/main/java/net/minecraft/client/Camera.java
-@@ -230,2 +230,5 @@
-         float fov = this.minecraft.options.fov().get().intValue() * Mth.lerp(partialTicks, this.oldFovModifier, this.fovModifier);
+@@ -231,2 +231,5 @@
+         float fov = Math.min(135.0F, this.minecraft.options.fov().get().intValue() * Mth.lerp(partialTicks, this.oldFovModifier, this.fovModifier));
 +        // Incari start: a module may narrow the view (Zoom)
 +        fov = incari.client.modules.ModuleCamera.fov(fov);
 +        // Incari end

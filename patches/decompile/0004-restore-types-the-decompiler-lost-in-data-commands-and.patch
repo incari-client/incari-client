@@ -267,10 +267,10 @@ index 5a5c727fccb94e11a2a0881b82593c45ca2e5209..03230f74c2fd3a1eced3e8658cdda54d
 +        .mapToObj(priority -> new Long2ObjectLinkedOpenHashMap<List<Runnable>>())
          .toList();
 diff --git a/src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 68aa138877f329fbd0bb8016b8e6295cc6731b5a..55261e44be6c758a9220fefd1a5e4e6b2fc18ea1 100644
+index fa815c7206ea185d53e8ec9b0adcb3d3d46c6118..3fbeedd06e33ec0112f16d7df91445e42f79f85c 100644
 --- a/src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/src/main/java/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -1028,3 +1028,3 @@
+@@ -1023,3 +1023,3 @@
              writtenBook.remove(DataComponents.WRITABLE_BOOK_CONTENT);
 -            List<Filterable<Component>> pages = contents.stream().map(page -> this.filterableFromOutgoing(page).map(Component::literal)).toList();
 +            List<Filterable<Component>> pages = contents.stream().map(page -> this.filterableFromOutgoing(page).<Component>map(Component::literal)).toList();
@@ -372,15 +372,15 @@ index 38c75ad874b08d1b00e3ab65e101e4da5a08b94c..2b4328ef890f63faf1853695db9a9e0d
 +        for (K key : (K[])keyType.getEnumConstants()) {
              map.put(key, function.apply(key));
 diff --git a/src/main/java/net/minecraft/util/datafix/DataFixers.java b/src/main/java/net/minecraft/util/datafix/DataFixers.java
-index 520ba2a32d27fe1ba581e668cf9a25102af08dad..0f35ec5222113c8198b096352ba5c568edfbafd8 100644
+index 83e0113209da4ad61465c5f0f49ad08a059e4749..b8be318c25bc87dfde36b76abc464e0f81409bc9 100644
 --- a/src/main/java/net/minecraft/util/datafix/DataFixers.java
 +++ b/src/main/java/net/minecraft/util/datafix/DataFixers.java
-@@ -1157,3 +1157,3 @@
+@@ -1158,3 +1158,3 @@
          fixerUpper.addFixer(
 -            new EntityVariantFix(v3086, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap(), m -> {
 +            new EntityVariantFix(v3086, "Change cat variant type", References.ENTITY, "minecraft:cat", "CatType", Util.make(new Int2ObjectOpenHashMap<String>(), m -> {
                  m.defaultReturnValue("minecraft:tabby");
-@@ -1193,3 +1193,3 @@
+@@ -1194,3 +1194,3 @@
              new EntityVariantFix(
 -                v3087, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap(), m -> {
 +                v3087, "Change frog variant type", References.ENTITY, "minecraft:frog", "Variant", Util.make(new Int2ObjectOpenHashMap<String>(), m -> {

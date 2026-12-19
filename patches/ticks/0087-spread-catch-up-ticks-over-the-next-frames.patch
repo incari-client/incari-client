@@ -5,10 +5,10 @@ Subject: [PATCH] ticks: Spread catch-up ticks over the next frames
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index dc9bdf4caa2282f3effa03001d426245d760eeb1..1dcfaebae847747049449c34bb296e0a8892d37b 100644
+index 162e892eece0ef10f6df48f87a01fa7081578403..a6c37f92d9433b7c4428bca39e22bd6e0166b8b7 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -1198,2 +1198,5 @@
+@@ -1197,2 +1197,5 @@
          int ticksToDo = advanceGameTime ? this.deltaTracker.advanceGameTime(Util.getMillis()) : 0;
 +        // Incari start: catch-up ticks spread over the next frames, not run back to back (ADR 0032)
 +        ticksToDo = incari.client.TickPacing.ticksToRun(ticksToDo, advanceGameTime);

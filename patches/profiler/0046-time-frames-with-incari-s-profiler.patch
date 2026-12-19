@@ -5,10 +5,10 @@ Subject: [PATCH] profiler: Time frames with Incari's profiler
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 18762cf71e664a01429b55a484dae71b75c6a372..543ad6e8ab91ec1119727ffeeaf2b6f605f4a7ac 100644
+index d5901dd3a187c32c7d89fc164bb79bbf7fd45136..6fc4ee6c7c4ef8b8857d651d87374b615c1d405c 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -925,3 +925,5 @@
+@@ -924,3 +924,5 @@
  
 -                    try (Profiler.Scope ignored = Profiler.use(this.constructProfiler(shouldCollectFrameProfile, tickProfiler))) {
 +                    // Incari start: Incari's profiler times the frame from the game's own zones

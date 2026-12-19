@@ -5,17 +5,17 @@ Subject: [PATCH] client: Play under the name chosen in Edit Profile
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index db8b660802a048274fbfd951dd3938ca6fcdd858..dc9bdf4caa2282f3effa03001d426245d760eeb1 100644
+index eecbd9e30e01d51414d1fcad90b425b0956fdc1d..162e892eece0ef10f6df48f87a01fa7081578403 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -2661,3 +2661,5 @@
+@@ -2660,3 +2660,5 @@
      public User getUser() {
 -        return this.user;
 +        // Incari start: offline, the player plays under the name they chose in Edit Profile
 +        return incari.client.profile.PlayerName.user(this.user, this.gameDirectory);
 +        // Incari end
      }
-@@ -2670,3 +2672,5 @@
+@@ -2669,3 +2671,5 @@
          ProfileResult profileResult = this.profileFuture.join();
 -        return profileResult != null ? profileResult.profile() : new GameProfile(this.user.getProfileId(), this.user.getName());
 +        // Incari start: offline, the player plays under the name they chose in Edit Profile

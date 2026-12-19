@@ -6,10 +6,10 @@ Subject: [PATCH] online: Make no signaling client while Mojang's services are
 
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index cda10afa9ee258804588d40fca2b70afc972cadb..5450ca426cbb1506c1f8fcd69d58700a7cf2476f 100644
+index 7130b669710a6d490fa3bc3d99acada0981ab71c..75f74042c19cc2a0f94071047bd3bc219f804aa3 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -768,3 +768,5 @@
+@@ -767,3 +767,5 @@
              );
 -        if (this.offlineDeveloperMode) {
 +        // Incari start: no signaling client where Mojang's services are off (the browser)

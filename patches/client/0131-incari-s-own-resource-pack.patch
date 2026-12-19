@@ -6,7 +6,7 @@ Subject: [PATCH] client: Incari's own resource pack
 Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index f76a5991b0a7f9b966c74526819ff4a380876e91..902e0de3dc1e6748466eda5dabb02d6b8d5c285f 100644
+index e48cb1548d72adf05b159f61eb6df6b1cacb335f..8c34d2f71d37ee8ab1f8a298fed7f6fda35c6f2a 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -402,3 +402,10 @@
