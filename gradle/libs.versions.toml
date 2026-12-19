@@ -17,8 +17,8 @@ netty = "4.2.18.Final"
 asm = "9.11.1"
 # The Via stack the client runs (ADR 0017): ViaVersion translates for older servers,
 # ViaBackwards for newer ones. Pinned together: ViaBackwards is built against this ViaVersion.
-viaversion = "5.13.0"
-viabackwards = "5.13.0"
+viaversion = "5.13.2"
+viabackwards = "5.13.2"
 # Must match the version in Minecraft's version JSON: :via compiles against it (Via's own signatures
 # use it), and the game runs with Mojang's copy.
 guava = "33.8.0-jre"
