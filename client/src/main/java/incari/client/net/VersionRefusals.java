@@ -31,8 +31,7 @@ final class VersionRefusals {
     private static final Pattern ABOUT_VERSIONS = Pattern.compile(
             "outdated|incompatible|unsupported (?:client|version|protocol)|please use|still on|protocols? \\d+ to \\d+");
     /** A release number: 1.8, 1.8.8, 1.8.x, 26.3. */
-    private static final Pattern VERSION =
-            Pattern.compile("(?<![\\d.])(\\d{1,2}\\.\\d{1,2}(?:\\.(?:\\d{1,2}|x))?)(?![\\d.])");
+    static final Pattern VERSION = Pattern.compile("(?<![\\d.])(\\d{1,2}\\.\\d{1,2}(?:\\.(?:\\d{1,2}|x))?)(?![\\d.])");
     /** Incari's own report of an Eagler version mismatch: protocol numbers. */
     private static final Pattern PROTOCOL_RANGE = Pattern.compile("protocols? (\\d+) to (\\d+)");
 

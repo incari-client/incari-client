@@ -10,13 +10,14 @@ import java.io.IOException;
  *
  * <pre>
  * int    magic "IRPL"
- * short  format version (1)
+ * short  format version (2)
  * int    the game's protocol version the packets are in
  * int    length in milliseconds; 0 while recording, and in a file never finished
  * long   when recording started, milliseconds since 1970
  * UTF    what was recorded: the server's name or the world's
  * UTF    the game's version name ("26.3")
  * UTF    the player's name
+ * int    the server's own protocol, before Via translated it (from version 2; version 1's is the game's)
  * </pre>
  *
  * The length is at a fixed offset ({@link #LENGTH_OFFSET}) so it can be written in when the
@@ -24,22 +25,30 @@ import java.io.IOException;
  *
  * @param protocol the game's protocol version: a replay plays only in the version that made it
  * @param lengthMillis 0 if the recording never finished (the game closed mid-way)
+ * @param serverProtocol the protocol the server spoke, which may be older than the packets' when Via
+ *     joined it: playback follows its version's rules (1.8's block shapes and poses)
  */
 public record ReplayHeader(
-        int protocol, long lengthMillis, long startedAt, String title, String gameVersion, String player) {
+        int protocol,
+        long lengthMillis,
+        long startedAt,
+        String title,
+        String gameVersion,
+        String player,
+        int serverProtocol) {
 
     /** "IRPL". */
     public static final int MAGIC = 0x4952504C;
 
     /** This format's version. A newer one is refused. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** Where the length is in the file. */
     public static final int LENGTH_OFFSET = 4 + 2 + 4;
 
     /** The same header with {@code millis} as its length. */
     public ReplayHeader withLength(long millis) {
-        return new ReplayHeader(protocol, millis, startedAt, title, gameVersion, player);
+        return new ReplayHeader(protocol, millis, startedAt, title, gameVersion, player, serverProtocol);
     }
 
     /** Whether the recording ended properly, so its length is known. */
@@ -57,6 +66,7 @@ public record ReplayHeader(
         out.writeUTF(clip(title));
         out.writeUTF(clip(gameVersion));
         out.writeUTF(clip(player));
+        out.writeInt(serverProtocol);
     }
 
     /**
@@ -75,7 +85,12 @@ public record ReplayHeader(
         int protocol = in.readInt();
         long length = in.readInt() & 0xFFFFFFFFL;
         long startedAt = in.readLong();
-        return new ReplayHeader(protocol, length, startedAt, in.readUTF(), in.readUTF(), in.readUTF());
+        String title = in.readUTF();
+        String gameVersion = in.readUTF();
+        String player = in.readUTF();
+        // Version 1 didn't say: its servers are taken to be the game's version.
+        int serverProtocol = version >= 2 ? in.readInt() : protocol;
+        return new ReplayHeader(protocol, length, startedAt, title, gameVersion, player, serverProtocol);
     }
 
     /** Names kept short: a server's MOTD-length name shouldn't bloat every file's header. */

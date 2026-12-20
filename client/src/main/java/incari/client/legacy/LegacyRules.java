@@ -1,6 +1,7 @@
 package incari.client.legacy;
 
 import incari.client.net.ServerConnections;
+import incari.client.replay.Replays;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 
@@ -34,11 +35,17 @@ public final class LegacyRules {
 
     private LegacyRules() {}
 
-    /** {@link incari.client.IncariTicks}: follows the server the player is on. Game thread. */
+    /**
+     * {@link incari.client.IncariTicks}: follows the server the player is on, or the one a replay
+     * being watched was recorded on. Game thread.
+     */
     public static void update(Minecraft minecraft) {
-        int now = minecraft.getConnection() == null || minecraft.isLocalServer()
-                ? SharedConstants.getCurrentVersion().protocolVersion()
-                : ServerConnections.lastJoinedProtocol();
+        int watched = Replays.INSTANCE.watchedProtocol();
+        int now = watched >= 0
+                ? watched
+                : minecraft.getConnection() == null || minecraft.isLocalServer()
+                        ? SharedConstants.getCurrentVersion().protocolVersion()
+                        : ServerConnections.lastJoinedProtocol();
         if (now == protocol) {
             return;
         }

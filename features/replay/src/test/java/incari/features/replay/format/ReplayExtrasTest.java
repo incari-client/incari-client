@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ReplayExtrasTest {
 
     private static final ReplayHeader HEADER =
-            new ReplayHeader(775, 0, 1_765_000_000_000L, "play.example.net", "26.3", "Steve");
+            new ReplayHeader(775, 0, 1_765_000_000_000L, "play.example.net", "26.3", "Steve", 775);
 
     @TempDir
     Path folder;

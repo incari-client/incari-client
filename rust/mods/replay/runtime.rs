@@ -14,7 +14,7 @@ pub const ID: &str = "replay";
 pub const MAGIC: u32 = 0x4952_504C;
 
 /// The file format's version; a newer one is refused.
-pub const VERSION: u16 = 1;
+pub const VERSION: u16 = 2;
 
 /// Where the header's length is, written in when the recording ends.
 pub const LENGTH_OFFSET: usize = 4 + 2 + 4;
@@ -100,6 +100,9 @@ pub struct Header {
     pub title: String,
     pub game_version: String,
     pub player: String,
+    /// The server's own protocol, before Via translated it (Java's `serverProtocol`). The Rust
+    /// build has no Via, so its own recordings say the game's; version 1 files don't say, and get it.
+    pub server_protocol: i32,
 }
 
 /// Why a file can't be read, in the words the replay list shows.
@@ -134,6 +137,7 @@ impl Header {
         for text in [&self.title, &self.game_version, &self.player] {
             write_utf(&mut out, &clip(text));
         }
+        out.extend_from_slice(&self.server_protocol.to_be_bytes());
         out
     }
 
@@ -154,6 +158,11 @@ impl Header {
         let title = read_utf(bytes, &mut at)?;
         let game_version = read_utf(bytes, &mut at)?;
         let player = read_utf(bytes, &mut at)?;
+        let server_protocol = if version >= 2 {
+            i32::from_be_bytes(take(bytes, &mut at)?)
+        } else {
+            protocol
+        };
         Ok((
             Header {
                 protocol,
@@ -162,6 +171,7 @@ impl Header {
                 title,
                 game_version,
                 player,
+                server_protocol,
             },
             at,
         ))
@@ -884,6 +894,7 @@ mod tests {
             title: "play.example.net".into(),
             game_version: "1.21.11".into(),
             player: "Steve".into(),
+            server_protocol: 47,
         }
     }
 
@@ -928,13 +939,24 @@ mod tests {
         assert_eq!(read.length_millis, 12_345);
         assert!(read.finished());
         assert_eq!(read.title, "play.example.net");
+        assert_eq!(read.server_protocol, 47);
+    }
+
+    #[test]
+    fn a_first_version_header_takes_its_server_to_be_the_games_version() {
+        let mut bytes = header().encode();
+        bytes[5] = 1;
+        bytes.truncate(bytes.len() - 4);
+        let (read, used) = Header::decode(&bytes).unwrap();
+        assert_eq!(used, bytes.len());
+        assert_eq!(read.server_protocol, 775);
     }
 
     #[test]
     fn the_header_is_javas_data_output() {
         let bytes = header().encode();
         assert_eq!(&bytes[..4], b"IRPL");
-        assert_eq!(&bytes[4..6], &[0, 1]);
+        assert_eq!(&bytes[4..6], &[0, 2]);
         // writeUTF: a u16 length, then the bytes.
         assert_eq!(&bytes[22..24], &[0, 16]);
         let mut odd = header();
@@ -950,7 +972,7 @@ mod tests {
             Problem::NotAReplay
         );
         let mut newer = header().encode();
-        newer[5] = 2;
+        newer[5] = 3;
         assert_eq!(
             Header::decode(&newer).unwrap_err().message(),
             "Made by a newer Incari"

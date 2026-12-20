@@ -1,5 +1,6 @@
 package incari.client.replay;
 
+import incari.client.net.ServerConnections;
 import incari.client.singleplayer.ChannelLink;
 import incari.client.singleplayer.WorkerWorlds;
 import incari.features.replay.format.ReplayHeader;
@@ -299,11 +300,21 @@ public final class ReplayTap {
                 System.currentTimeMillis(),
                 title,
                 SharedConstants.getCurrentVersion().name(),
-                minecraft.getUser().getName());
+                minecraft.getUser().getName(),
+                serverProtocol(local));
         Path file = ReplayFiles.folder(minecraft)
                 .resolve(FILE_TIME.format(LocalDateTime.now(ZoneId.systemDefault())) + " " + ReplayFiles.safeName(title)
                         + ReplayFiles.EXTENSION);
         return ReplayRecorder.start(channel, file, header, local);
+    }
+
+    /**
+     * The protocol of the server recorded, which Via may have translated from: its version's rules
+     * play the replay back ({@link incari.client.legacy.LegacyRules}).
+     */
+    private static int serverProtocol(boolean local) {
+        int joined = ServerConnections.lastJoinedProtocol();
+        return local || joined < 0 ? SharedConstants.getProtocolVersion() : joined;
     }
 
     /** The singleplayer world's name: its folder's, in a worker or on the game's own server. */

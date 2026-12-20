@@ -17,7 +17,8 @@ real 1.8.9 client.
 ## Decision
 
 - **Everything keys off the server's version** (`LegacyRules`, from
-  `ServerConnections.lastJoinedProtocol`, updated once a tick). Plain static fields, cheap on hot paths.
+  `ServerConnections.lastJoinedProtocol`, updated once a tick; while watching a replay, the server
+  version saved in its header). Plain static fields, cheap on hot paths.
 - **Combat on 1.8** (`LegacyCombat`):
   - no attack cooldown (strength always 1, no indicator);
   - **sword blocking:** swords become usable like shields with the `BLOCK` animation; Via turns the

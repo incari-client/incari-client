@@ -375,48 +375,94 @@ public final class ServerConnections {
                 && server.protocol != ServerVersions.UNKNOWN
                 && ServerVersions.isCompatible(server.protocol)) {
             // The server list pinged it this session, and it named its version.
-            return server.protocol;
+            return beneathEcho(server.protocol, server.version.getString(), address);
         }
-        int reported = url != null ? EaglerPings.detectProtocol(url) : probe(address);
-        LOGGER.info("{} says it speaks protocol {}", address, reported);
-        return reported != ServerVersions.UNKNOWN && ServerVersions.isCompatible(reported) ? reported : gameProtocol();
+        if (url != null) {
+            // Eagler servers' MOTDs name no version.
+            int reported = EaglerPings.detectProtocol(url);
+            LOGGER.info("{} says it speaks protocol {}", address, reported);
+            return reported != ServerVersions.UNKNOWN && ServerVersions.isCompatible(reported)
+                    ? reported
+                    : gameProtocol();
+        }
+        ServerStatus.Version status = probe(address);
+        if (status == null) {
+            LOGGER.info("{} didn't say which version it speaks", address);
+            return gameProtocol();
+        }
+        LOGGER.info("{} says it speaks protocol {}", address, status.protocol());
+        return ServerVersions.isCompatible(status.protocol())
+                ? beneathEcho(status.protocol(), status.name(), address)
+                : gameProtocol();
     }
 
-    /** The protocol a TCP server's status reports, or -1 if it doesn't answer in time. */
-    private static int probe(ServerAddress address) {
+    /**
+     * A ping's protocol, or the release under it: a server running ViaVersion itself answers a ping
+     * with the client's own protocol, and only its version's name ("Spigot 1.8.8") says it runs an
+     * old game. Joined as the game's version, the player would get none of that release's rules
+     * ({@link incari.client.legacy.LegacyRules}: 1.8's combat, sneaking, block shapes).
+     */
+    private static int beneathEcho(int protocol, String versionName, ServerAddress address) {
+        if (protocol != gameProtocol()) {
+            return protocol;
+        }
+        int named = ServerVersions.olderNamed(versionName, IncariVia::protocolNamed);
+        if (named < 0 || !ServerVersions.isCompatible(named)) {
+            return protocol;
+        }
+        LOGGER.info("{} answers as this version but names {}: joining as that", address, versionName);
+        return named;
+    }
+
+    /** What a TCP server's status says of its version, or null if it doesn't answer in time. */
+    private static ServerStatus.@Nullable Version probe(ServerAddress address) {
         Optional<InetSocketAddress> resolved =
                 ServerNameResolver.DEFAULT.resolveAddress(address).map(ResolvedServerAddress::asInetSocketAddress);
         if (resolved.isEmpty()) {
-            return -1;
+            return null;
         }
-        CompletableFuture<Integer> result = new CompletableFuture<>();
+        CompletableFuture<ServerStatus.@Nullable Version> result = new CompletableFuture<>();
         Connection connection;
         try {
             connection = Connection.connectToServer(resolved.get(), EventLoopGroupHolder.remote(false), null);
         } catch (RuntimeException e) {
             LOGGER.warn("Couldn't ask {} for its version: {}", address, e.toString());
-            return -1;
+            return null;
         }
+        try {
+            return askVersion(connection, address, result);
+        } finally {
+            if (connection.isConnected()) {
+                connection.disconnect(Component.translatable("multiplayer.status.cancelled"));
+            }
+        }
+    }
+
+    /**
+     * Sends {@code connection} a status request and waits for {@code result}. Nobody ticks this
+     * connection, so its listener never hears that it closed: the wait checks the channel itself, or
+     * a server that closes at once (a Wisp proxy's stream to a server that's down opens before it
+     * fails) would hold the join for the whole timeout.
+     */
+    private static ServerStatus.@Nullable Version askVersion(
+            Connection connection, ServerAddress address, CompletableFuture<ServerStatus.@Nullable Version> result) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(PROBE_TIMEOUT_SECONDS);
         // The connect future can finish before the connection sees its channel go active; until it
         // does, what's sent waits for a tick of the connection, which nobody gives this one.
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(PROBE_TIMEOUT_SECONDS);
-        while (!connection.isConnected() && System.nanoTime() < deadline) {
-            try {
-                Thread.sleep(5);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return -1;
+        while (connection.isConnecting() && System.nanoTime() < deadline) {
+            if (!pause()) {
+                return null;
             }
+        }
+        if (!connection.isConnected()) {
+            return null;
         }
         connection.initiateServerboundStatusConnection(
                 new ServerConnectionDetails(address.getHost(), address.getPort(), address.getProperties()),
                 new ClientStatusPacketListener() {
                     @Override
                     public void handleStatusResponse(ClientboundStatusResponsePacket packet) {
-                        result.complete(packet.status()
-                                .version()
-                                .map(ServerStatus.Version::protocol)
-                                .orElse(-1));
+                        result.complete(packet.status().version().orElse(null));
                         connection.disconnect(Component.translatable("multiplayer.status.finished"));
                     }
 
@@ -425,7 +471,7 @@ public final class ServerConnections {
 
                     @Override
                     public void onDisconnect(DisconnectionDetails details) {
-                        result.complete(-1);
+                        result.complete(null);
                     }
 
                     @Override
@@ -434,18 +480,28 @@ public final class ServerConnections {
                     }
                 });
         connection.send(ServerboundStatusRequestPacket.INSTANCE);
+        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(PROBE_TIMEOUT_SECONDS);
+        // The answer is handled before the close that follows it, on the same event loop: a done
+        // result is checked first.
+        while (!result.isDone() && connection.isConnected() && System.nanoTime() < deadline) {
+            if (!pause()) {
+                return null;
+            }
+        }
+        if (!result.isDone()) {
+            LOGGER.warn("{} didn't say its version", address);
+        }
+        return result.getNow(null);
+    }
+
+    /** A short wait between checks; false if the thread was interrupted. */
+    private static boolean pause() {
         try {
-            return result.get(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            Thread.sleep(5);
+            return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return -1;
-        } catch (Exception e) {
-            LOGGER.warn("{} didn't say its version: {}", address, e.toString());
-            return -1;
-        } finally {
-            if (connection.isConnected()) {
-                connection.disconnect(Component.translatable("multiplayer.status.cancelled"));
-            }
+            return false;
         }
     }
 

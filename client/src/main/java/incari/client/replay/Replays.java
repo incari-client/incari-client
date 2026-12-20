@@ -278,6 +278,15 @@ public final class Replays implements Replay {
         return playback != null;
     }
 
+    /**
+     * The protocol of the server the replay being watched was recorded on, or -1 when none is:
+     * {@link incari.client.legacy.LegacyRules} plays it by that version's rules. Game thread.
+     */
+    public int watchedProtocol() {
+        ReplayPlayback current = playback;
+        return current != null ? current.serverProtocol() : -1;
+    }
+
     @Override
     public long position() {
         return clock.position();

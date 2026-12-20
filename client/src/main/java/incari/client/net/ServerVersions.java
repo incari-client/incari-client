@@ -5,6 +5,8 @@ import incari.via.IncariVia;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
+import java.util.function.ToIntFunction;
+import java.util.regex.Matcher;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -100,6 +102,38 @@ public final class ServerVersions {
     /** {@code ServerData.read}. */
     public static void read(ServerData server, CompoundTag tag) {
         server.incariVersion = tag.getIntOr(TAG, OFF);
+    }
+
+    /**
+     * The newest release whose rules differ from the game's here ({@code LegacyRules}: 1.13.2's
+     * sneaking). A server of a newer one plays by the game's own, so it's joined as the game.
+     */
+    static final int NEWEST_WITH_OWN_RULES = 404;
+
+    /**
+     * The release a ping's version name says the server runs, when that's older than {@link
+     * #NEWEST_WITH_OWN_RULES} allows the game's rules for: "Spigot 1.8.8" names 1.8. A name with
+     * several ("BungeeCord 1.8.x-1.21.x", "Requires MC 1.8 / 1.21") doesn't say which the player
+     * will meet, and one naming no release says nothing: both give -1.
+     *
+     * @param named the protocol of a release named in words, or -1
+     */
+    static int olderNamed(String versionName, ToIntFunction<String> named) {
+        // Legacy formatting codes sit in front of numbers: "§71.8.8" is 1.8.8.
+        String text = versionName.replaceAll("§.", "").toLowerCase(java.util.Locale.ROOT);
+        Matcher versions = VersionRefusals.VERSION.matcher(text);
+        int found = -1;
+        while (versions.find()) {
+            int protocol = named.applyAsInt(versions.group(1));
+            if (protocol < 0 || protocol == found) {
+                continue;
+            }
+            if (found >= 0) {
+                return -1;
+            }
+            found = protocol;
+        }
+        return found <= NEWEST_WITH_OWN_RULES ? found : -1;
     }
 
     /** Whether the player turned Via on for {@code server}. */

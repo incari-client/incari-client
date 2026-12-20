@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
@@ -16,8 +19,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ReplayFileTest {
 
+    /** Recorded on a 1.8 server through Via: the packets are the game's, the server was 1.8's. */
     private static final ReplayHeader HEADER =
-            new ReplayHeader(775, 0, 1_765_000_000_000L, "play.example.net", "26.3", "Steve");
+            new ReplayHeader(775, 0, 1_765_000_000_000L, "play.example.net", "26.3", "Steve", 47);
 
     @TempDir
     Path folder;
@@ -80,6 +84,24 @@ class ReplayFileTest {
             assertThat(header).isEqualTo(HEADER.withLength(12_345));
             assertThat(header.finished()).isTrue();
         }
+    }
+
+    @Test
+    void aFirstVersionHeaderTakesItsServerToBeTheGamesVersion() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.writeInt(ReplayHeader.MAGIC);
+        out.writeShort(1);
+        out.writeInt(775);
+        out.writeInt(6_000);
+        out.writeLong(1_765_000_000_000L);
+        out.writeUTF("play.example.net");
+        out.writeUTF("26.3");
+        out.writeUTF("Steve");
+
+        ReplayHeader header = ReplayHeader.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())));
+        assertThat(header.serverProtocol()).isEqualTo(775);
+        assertThat(header.player()).isEqualTo("Steve");
     }
 
     @Test

@@ -163,6 +163,11 @@ final class ReplayPlayback {
         return file;
     }
 
+    /** The protocol of the server it was recorded on, before Via: its version's rules play it. */
+    int serverProtocol() {
+        return reader.header().serverProtocol();
+    }
+
     ReplayClock clock() {
         return clock;
     }
