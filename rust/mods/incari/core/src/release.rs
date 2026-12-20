@@ -11,7 +11,7 @@ use crate::paint::Measure;
 /// What the build was made from (`incari.properties`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BuildInfo {
-    /// `incari.version`: this tree's Incari Client version (`0.2.0`).
+    /// `incari.version`: this tree's Incari Client version (`0.2.1`).
     pub version: String,
     /// `incari.repository`: the public repository, where the notice and the credits lead.
     pub repository: String,
