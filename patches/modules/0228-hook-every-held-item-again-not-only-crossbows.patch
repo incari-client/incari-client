@@ -6,7 +6,7 @@ Subject: [PATCH] modules: Hook every held item again, not only crossbows
 The 26.4 port put the held item's size and 1.7 poses, and the block-hit swing, in the crossbow's branch: Short Items and most of 1.7 Animations did nothing for any other item.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.java b/src/main/java/net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.java
 index cfb679339b2358915ff558aac6182857ab2e599d..6b9916d48d8abe622ec54a40fc2ee714843dfba3 100644

@@ -4,7 +4,7 @@ Date: Wed, 4 Nov 2026 17:37:09 -0500
 Subject: [PATCH] render: Items, orbs and falling blocks a module hides aren't
  drawn
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java b/src/main/java/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
 index 48eeb39a09f0866e8eb1bb94087447b0c3e10313..a0312f92fbed98332d3aef28efbc17127d859a79 100644

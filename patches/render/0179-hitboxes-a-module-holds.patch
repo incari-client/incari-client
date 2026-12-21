@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Tue, 20 Oct 2026 15:58:35 -0400
 Subject: [PATCH] render: hitboxes a module holds
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/extract/LevelExtractor.java b/src/main/java/net/minecraft/client/renderer/extract/LevelExtractor.java
 index eeb6b37e7fce3b41609f535a6275fb0ed4a0f6ef..6513187849c4f5cff3239d4d3cdc65529e86de26 100644

@@ -4,7 +4,7 @@ Date: Fri, 6 Nov 2026 17:42:38 -0500
 Subject: [PATCH] combat: Fast Crystal takes crystals and anchors away as the
  player breaks them
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/multiplayer/ClientPacketListener.java b/src/main/java/net/minecraft/client/multiplayer/ClientPacketListener.java
 index 34861304f0f8ce2bb9ba878024bcdafcc0c2d9c2..0a790cb68cc52fb0b8c244b0a53a3cf2cea88266 100644

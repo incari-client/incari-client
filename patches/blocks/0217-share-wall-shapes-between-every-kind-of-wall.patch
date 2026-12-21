@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 16:53:20 -0500
 Subject: [PATCH] blocks: Share wall shapes between every kind of wall
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/world/level/block/WallBlock.java b/src/main/java/net/minecraft/world/level/block/WallBlock.java
 index fc9911c79fca42b4033cc994a8db3d666378ea82..f34f30976cc14ef8568d465652385a5adc459150 100644

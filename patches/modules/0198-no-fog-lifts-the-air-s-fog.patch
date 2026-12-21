@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Sun, 6 Dec 2026 09:22:43 -0500
 Subject: [PATCH] modules: No Fog lifts the air's fog
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/fog/FogRenderer.java b/src/main/java/net/minecraft/client/renderer/fog/FogRenderer.java
 index 9c1130bd8d12adfc30654afc73201f0be82a5163..3261bdf16ed2bd76a6d8d740c20bb466caef764c 100644

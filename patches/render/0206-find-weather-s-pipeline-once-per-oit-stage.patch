@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 08:05:19 -0500
 Subject: [PATCH] render: Find weather's pipeline once per OIT stage
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/WeatherEffectRenderer.java b/src/main/java/net/minecraft/client/renderer/WeatherEffectRenderer.java
 index cb779fcb2c9bd6c84056dab7c17c56e00b5a559d..dba0624a071159ef79898edee29ccd7bb28a514e 100644

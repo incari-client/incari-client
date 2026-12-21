@@ -4,7 +4,7 @@ Date: Wed, 4 Nov 2026 22:43:03 -0500
 Subject: [PATCH] multiplayer: Direct Connect's Via choice applies to its
  server
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java b/src/main/java/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
 index b68a6e3f3a398542c8fdc04fd72321fc92e187ff..fb74cf2279eb30708df61a4143334e340ca91d81 100644

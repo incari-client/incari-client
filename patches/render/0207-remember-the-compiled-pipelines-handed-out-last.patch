@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 08:05:19 -0500
 Subject: [PATCH] render: Remember the compiled pipelines handed out last
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/com/mojang/blaze3d/pipeline/PipelineCache.java b/src/main/java/com/mojang/blaze3d/pipeline/PipelineCache.java
 index 0cd957c56960f5f635268aa8e45e3d3b38dd195b..c70fad57378b6d08976d19b9648385e77d150aab 100644

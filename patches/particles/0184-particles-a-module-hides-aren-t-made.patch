@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Wed, 4 Nov 2026 17:37:09 -0500
 Subject: [PATCH] particles: Particles a module hides aren't made
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/particle/ParticleEngine.java b/src/main/java/net/minecraft/client/particle/ParticleEngine.java
 index 1572a5b1ddb46ca05b19e0af8972d4e9689961d5..3937e5ea180c4acedd339ae5054688fb115e55b3 100644

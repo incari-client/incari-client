@@ -4,7 +4,7 @@ Date: Sun, 29 Nov 2026 13:30:53 -0500
 Subject: [PATCH] loading: The loading screen closes once the player's section
  is uploaded, not into its fade
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/LevelRenderer.java b/src/main/java/net/minecraft/client/renderer/LevelRenderer.java
 index 5dae323aebd1bf3a965caaa9d8ca953a6028a063..0ab8fed1162ece773ded1443481825ceedf92c79 100644

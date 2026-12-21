@@ -4,7 +4,7 @@ Date: Wed, 2 Dec 2026 07:53:12 -0500
 Subject: [PATCH] network: Make the server's login key pair on the first remote
  login, not at start
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/util/crypto/SessionKeyExchange.java b/src/main/java/net/minecraft/util/crypto/SessionKeyExchange.java
 index 8a06bf203cc2a07f82371f0c1e1463a421cca08b..0ecc2b7430b9629d5da6fef6736215fe43dd6172 100644

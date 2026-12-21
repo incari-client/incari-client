@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 07:59:52 -0500
 Subject: [PATCH] worldgen: Keep the carver biomes where no region keeps them
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java b/src/main/java/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
 index 2ff49e460d8bd33872a13eeb21c1b66f96c555bc..78165820d6a79b1e59e853842227759bbd71dd9d 100644

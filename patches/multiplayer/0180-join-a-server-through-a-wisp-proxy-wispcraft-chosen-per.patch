@@ -4,7 +4,7 @@ Date: Sun, 25 Oct 2026 20:37:03 -0400
 Subject: [PATCH] multiplayer: Join a server through a Wisp proxy (Wispcraft),
  chosen per server
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/gui/screens/ConnectScreen.java b/src/main/java/net/minecraft/client/gui/screens/ConnectScreen.java
 index 2868eb37e56ce1ee77d8a4a251a1f5c6cfe83483..9a06b169fbe8a4708b04f529d9419381b30277a7 100644

@@ -4,7 +4,7 @@ Date: Sun, 29 Nov 2026 13:38:20 -0500
 Subject: [PATCH] modules: Motion Blur smears the world along its movement,
  before the hand
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/GameRenderer.java b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
 index 8b1e3256a97a63475c64828131549110358e8332..26d5ea66d45b68f3a1121803a826a68e5cb71209 100644

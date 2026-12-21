@@ -4,7 +4,7 @@ Date: Wed, 2 Dec 2026 07:59:51 -0500
 Subject: [PATCH] worldgen: Reuse the surface rules' prefilled density buffers
  from chunk to chunk
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java b/src/main/java/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
 index 3fc20bcb4e89ba9ee36e09ee0cc6ff98b3748200..3daff896ef63d0d1b6e2955cbe90eaef671c44d3 100644

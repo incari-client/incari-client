@@ -9,7 +9,7 @@ as ints with no alpha byte. The hex form was made opaque; the int form
 was kept as sent, so with biome blend off (the Potato preset) water,
 grass and leaves drew with alpha 0: invisible.
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/util/ExtraCodecs.java b/src/main/java/net/minecraft/util/ExtraCodecs.java
 index bee563204d3d50976e4ac9bbc0d70127b92ae129..c4d99e3b14424872af8980e854e7c01cb6da014a 100644

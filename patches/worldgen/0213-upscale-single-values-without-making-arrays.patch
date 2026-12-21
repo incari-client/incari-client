@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 07:59:52 -0500
 Subject: [PATCH] worldgen: Upscale single values without making arrays
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/world/level/levelgen/densityfunction/op/upscale/PolymorphicUpscaler.java b/src/main/java/net/minecraft/world/level/levelgen/densityfunction/op/upscale/PolymorphicUpscaler.java
 index 2c2a06fd39344dba3b41c41e718b5f0ff31a6470..dffdbf56655b5a31440d5d3a33d0d01204f67166 100644

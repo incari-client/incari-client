@@ -4,7 +4,7 @@ Date: Wed, 4 Nov 2026 21:30:16 -0500
 Subject: [PATCH] multiplayer: Via only for servers it's turned on for, and a
  hint when a version is refused
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/gui/screens/DisconnectedScreen.java b/src/main/java/net/minecraft/client/gui/screens/DisconnectedScreen.java
 index ed78adea68fdc5111e43d12f1acd60eb9f92d484..853196c80929298d23b20d0ecd561ff8fe8cf138 100644

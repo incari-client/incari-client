@@ -4,7 +4,7 @@ Date: Wed, 4 Nov 2026 22:43:03 -0500
 Subject: [PATCH] gui: The effect icons move below Incari's HUD elements in the
  top right
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/gui/Hud.java b/src/main/java/net/minecraft/client/gui/Hud.java
 index e0a228b053766a8919e03c44d2661180a9088929..b85c033289afcfa4ac99eca0662ed50ea65c8f8d 100644

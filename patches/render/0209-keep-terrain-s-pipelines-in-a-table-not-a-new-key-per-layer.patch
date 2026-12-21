@@ -4,7 +4,7 @@ Date: Wed, 2 Dec 2026 07:57:22 -0500
 Subject: [PATCH] render: Keep terrain's pipelines in a table, not a new key
  per layer per frame
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/chunk/ChunkSectionLayer.java b/src/main/java/net/minecraft/client/renderer/chunk/ChunkSectionLayer.java
 index e1da56146e5e75baa3f07bc254764bfdd7fa61e7..574841d61d7571285b83dd6af1223710f5d8f64e 100644

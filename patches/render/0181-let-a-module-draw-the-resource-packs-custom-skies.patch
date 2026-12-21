@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 23:21:14 -0400
 Subject: [PATCH] render: Let a module draw the resource packs' custom skies
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/renderer/SkyRenderer.java b/src/main/java/net/minecraft/client/renderer/SkyRenderer.java
 index ce5e0b4daad365f86a25fff257720e78abf8d8f5..5aab32603924953bf1251782fe1405e41014c93b 100644

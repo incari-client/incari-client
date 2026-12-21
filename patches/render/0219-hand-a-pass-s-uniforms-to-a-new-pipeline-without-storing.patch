@@ -4,7 +4,7 @@ Date: Thu, 10 Dec 2026 16:54:54 -0500
 Subject: [PATCH] render: Hand a pass's uniforms to a new pipeline without
  storing each again
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/com/mojang/renderpearl/frontend/FrontendRenderPass.java b/src/main/java/com/mojang/renderpearl/frontend/FrontendRenderPass.java
 index 02f9efe6a154bc23c6d10ca64535f2ce9d5de4e6..1f65f1466c20b90201a984f92575ebd76afdf996 100644

@@ -3,7 +3,7 @@ From: incari-client <335801235+incari-client@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 16:53:20 -0500
 Subject: [PATCH] fonts: Read the Unicode font's hex files in blocks
 
-Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
 
 diff --git a/src/main/java/net/minecraft/client/gui/font/providers/UnihexProvider.java b/src/main/java/net/minecraft/client/gui/font/providers/UnihexProvider.java
 index c9e27c60544fc1dc12422f820e4643e4983b7e4c..3362f4871488f134d2cfc835cb2964a5e967fe47 100644
