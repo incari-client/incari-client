@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: incari-client <335801235+incari-client@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 15:35:02 -0500
+Subject: [PATCH] modules: Hook every held item again, not only crossbows
+
+The 26.4 port put the held item's size and 1.7 poses, and the block-hit swing, in the crossbow's branch: Short Items and most of 1.7 Animations did nothing for any other item.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Signed-off-by: bedrock3359 <181285672+nobuildersnotools@users.noreply.github.com>
+
+diff --git a/src/main/java/net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.java b/src/main/java/net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.java
+index cfb679339b2358915ff558aac6182857ab2e599d..6b9916d48d8abe622ec54a40fc2ee714843dfba3 100644
+--- a/src/main/java/net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.java
+@@ -502,5 +502,2 @@
+                         }
+-                        // Incari start: 1.7's block-hit, the arm swinging while the item's in use
+-                        if (incari.client.modules.ModuleHands.swingWhileUsing()) this.applyItemArmAttackTransform(poseStack, arm, attack);
+-                        // Incari end
+ 
+@@ -537,2 +534,5 @@
+                         }
++                        // Incari start: 1.7's block-hit, the arm swinging while the item's in use
++                        if (incari.client.modules.ModuleHands.swingWhileUsing()) this.applyItemArmAttackTransform(poseStack, arm, attack);
++                        // Incari end
+ 
+@@ -626,2 +626,5 @@
+ 
++                    // Incari start: held items' size and 1.7 poses (Short Items, 1.7 Animations)
++                    incari.client.modules.ModuleHands.beforeItem(poseStack, itemStack, invert, (isMainHand ? state.mainHandRenderState : state.offHandRenderState).incariTransform());
++                    // Incari end
+                     (isMainHand ? state.mainHandRenderState : state.offHandRenderState)

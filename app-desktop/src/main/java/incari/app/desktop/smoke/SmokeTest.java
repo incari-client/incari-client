@@ -1449,10 +1449,22 @@ public final class SmokeTest {
 
         schematicsSteps(system);
 
-        // Low Shield and 1.7 Animations: the hands without, then with.
+        // Short Items, Low Shield and 1.7 Animations: the hands without, then with.
         serverCommands("execute as @p at @s run tp @s ~ ~ ~ 180 10");
         sleep(Duration.ofMillis(500));
         screenshot("visual-hands-game");
+        // Short Items: the same hands, smaller.
+        incari.framework.Module shortItems = module(system, "shortswords");
+        onGameThread(() -> {
+            shortItems.setEnabled(true);
+            return null;
+        });
+        sleep(Duration.ofMillis(500));
+        screenshot("visual-hands-short");
+        onGameThread(() -> {
+            shortItems.setEnabled(false);
+            return null;
+        });
         incari.framework.Module lowShield = module(system, "lowshield");
         incari.framework.Module old = module(system, "oldanimations");
         onGameThread(() -> {
