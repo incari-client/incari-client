@@ -1,109 +1,96 @@
-# Agent instructions for Incari
+# AGENTS.md
 
-Rules and commands for AI agents (and people) working here. Each module also has an `AGENTS.md`
-with its own rules and a `README.md` saying what it does and how to test it.
-
-## The project
-
-Incari ports Minecraft: Java Edition's latest release to the browser and builds a PvP/QoL client on
-it. Top priority: performance on typical crappy school Chromebooks.
-
-- **Patch-only:** the game is downloaded and decompiled into `work/` (git-ignored); the repo holds
-  Incari's code and `patches/` (ADR 0001).
-- **Target:** Minecraft 26.4 (unobfuscated, Java 25).
-- **Compiler:** TeaVM 0.17.0, WebAssembly GC, two builds: Fast (JSPI) and Compatible (coroutines)
-  (ADR 0036). Vineflower 1.12.0 decompiles. Both pinned exactly.
-- **Graphics:** WebGL2 under Mojang's `GpuDevice` API, shaders translated at build time.
-- **Networking:** WebSocket, Eagler's handshake, and ViaVersion in the client (any server 1.8+).
-
-| To learn | Read |
-| --- | --- |
-| Layers and modules | [`ARCHITECTURE.md`](ARCHITECTURE.md), `gradle/module-boundaries.txt` |
-| Why it's built this way | [`docs/adr/README.md`](docs/adr/README.md) |
-| Threads in the browser | [`docs/threading.md`](docs/threading.md) |
-| Measuring performance | [`docs/benchmark.md`](docs/benchmark.md) |
-| Moving to a new Minecraft release | [`docs/updating.md`](docs/updating.md) |
+Incari is a browser client for Minecraft: Java Edition. It compiles the decompiled, patched game to WebAssembly with TeaVM, over a WebGL2 backend, with a PvP/QoL module client on top. The repo holds only Incari's code and patch files; the game is downloaded and decompiled locally into the git-ignored `work/`.
 
 ## Hard rules
 
-- **Never commit Mojang files or anything from `work/`**: jars, decompiled source, textures,
-  sounds, models, language files, shaders (translated too), data dumps.
-- **Never commit or publish a build**, or link to a hosted one.
-- **Never copy decompiled code into an Incari module.** `./incari copycheck` checks.
-- **Never hand-edit `patches/`.** Commit in `work/client`, then `./incari rebuild`.
-- **Never reformat vendor code** or edit it to silence a warning.
-- **Never commit secrets.** Use environment variables.
-- **Run the module's tests before finishing**, and say what you ran.
+- Never commit Mojang content (jars, decompiled source, assets, language files, shaders, translated or not, data dumps) or any build output, and never publish or link to a build.
+- Never copy game code into Incari modules, including the replacement classes in `client/src/main/java/com/mojang`. Write it fresh; `./incari copycheck` enforces this.
+- Never edit files under `patches/*/` by hand; they are generated (see below).
+- Commits need a DCO sign-off (`git commit -s`). Subjects are `<subsystem>: <summary>`.
+- Shipped code doesn't hard-code the Minecraft version: use `IncariBuild.MINECRAFT_VERSION` or `SharedConstants`. The pin is in `incari.properties`.
 
 ## Commands
 
-Needs JDK 25+, git and Node 24+.
+Needs JDK 25+, Node 24+, git. `./gradlew :client:*` and anything depending on it needs `./incari setup` first.
 
 ```sh
-./incari setup                 # fresh clone -> patched tree in work/client
-./gradlew check                # all Java gates and tests, plus the client build
-./gradlew :<module>:check      # one module
-./gradlew spotlessApply        # format Java
-npm ci && npm run check        # TypeScript
-./incari rebuild [--check]     # work/client commits -> patches/ (--check: fail if stale)
-./incari classes [--stamp]     # replaced classes whose Mojang original changed (--stamp: reviewed)
-./incari copycheck             # nothing copied from the game
-tools/ci/check-patch-budget.sh # patch size against patches/budget.properties
+./incari setup                    # download, decompile, apply patches into work/client; installs the pre-commit hook
+npm ci
+./incari assets                   # once: sounds and languages, needed to run the game
 
-./incari assets                # once: the game's sounds and languages
-./gradlew :app-desktop:run     # play on the desktop
-./gradlew :app-desktop:smokeTest   # unattended session (also smokeHost + smokeJoin)
-./gradlew :app-web:teavm       # browser build, ~30 minutes, ~20 GB memory
-./gradlew :app-web:serve       # serve it on localhost
-./gradlew :app-web:browserCheck    # run it headless until the game loop ticks
-./incari build --only rust     # the experimental Rust build on Horizon (ADR 0068, rust/README.md)
-cargo test --manifest-path rust/Cargo.toml   # the Rust build's mods
+# Checks (what CI runs)
+./gradlew check                   # format, Error Prone, NullAway, module boundaries, tests, full client compile
+npm run check                     # TypeScript types, lint, format, tests
+./incari rebuild --check          # patches/ matches work/client's commits
+./incari copycheck
+(cd rust && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
+# CI also runs the guard scripts in tools/ci/
+
+# Formatting
+./gradlew spotlessApply
+npm run format
+
+# One module, one test
+./gradlew :features:zoom:check
+./gradlew :features:zoom:test --tests 'incari.features.zoom.ZoomTest'
+node --test app-web/src/test/ts/<name>.test.ts
+cargo test --manifest-path rust/Cargo.toml <filter>
+
+# Run
+./gradlew :app-desktop:run        # desktop JVM: the quick way to debug game logic
+./gradlew :app-web:teavm          # browser build: 10-30 minutes, 20 GB heap. -Pteavm.fast = Fast (JSPI), -Pteavm.release = optimized
+./gradlew :app-web:serve          # http://localhost:8080/
+./gradlew :app-web:browserCheck   # headless Chromium until the game loop ticks; -Pbrowser.steps=... drives the page
+./incari build                    # both release builds into dist/web/
 ```
 
-- Smoke tasks can say `BUILD SUCCESSFUL` with failures inside. Read the report they write.
-- `./incari survey` must run on exactly JDK 25.
-
-## Where you can run what
-
-- **Rendering, audio and performance need a real GPU and display.** Without one, build and run
-  unit tests, but don't claim rendering or performance results. `browserCheck` uses SwiftShader by
-  default; `-Pbrowser.gpu=gl` uses the GPU.
-- **Network:** allow Mojang (`piston-meta.mojang.com`, `piston-data.mojang.com`,
-  `resources.download.minecraft.net`), Maven Central and `repo.viaversion.com`.
+- To test one TeaVM or class library behaviour, compile a probe (seconds) instead of the game: `app-web/probes/run.sh <Name> [-Pteavm.fast]`.
+- Editing the loader page or its TypeScript needs no TeaVM recompile; `serve` picks it up.
+- The desktop smoke tests (`:app-desktop:smokeModules`, `smokeLayout`, `smokeMesher`...; table in `app-desktop/README.md`) need a display and GPU. A task can end `BUILD SUCCESSFUL` with failed checks: read `report.txt` under `run/smoke-*/incari-smoke/`.
 
 ## Changing game code
 
-1. Edit `work/client/src/main/java`: a one- or two-line hook into an Incari module, marked
-   `// Incari start: <reason>` and `// Incari end`.
-2. Create an equivalent module/change in the experimental Rust port.
-2. Commit in `work/client`, one concern each, subject `<subsystem>: <summary>`.
-3. `./incari rebuild`, then commit `patches/` here.
+`work/client` is its own git repo: the vendor commit, then `patches/classes.txt` applied, then one commit per patch.
 
-Whole-class deletes or replacements go in `patches/classes.txt`.
+```sh
+cd work/client                    # edit, one change per commit
+git commit -am "render: Route section compile to the mesher"   # prefix = folder under patches/
+cd ../.. && ./incari rebuild      # regenerates patches/; then commit those files in this repo
+```
 
-## Where code goes
+- A patch is a one- or two-line hook into an Incari module, wrapped in `// Incari start: <reason>` and `// Incari end`. The logic goes in the module. Only decompile fixes (`patches/decompile/`) go unmarked.
+- Never reformat vendor code; every changed line is rebase work on the next Minecraft update.
+- Replacing or deleting a whole class goes in `patches/classes.txt`. `rebuild` rejects commits that delete a file or edit a class listed there.
+- `patches/budget.properties` caps total patch size. Raise it only with a reason in the PR.
+- `./incari apply --force` discards unsaved work in `work/client`.
+- Moving to a new Minecraft release: `docs/updating.md`.
 
-- Logic goes in a strict module (`platform-*`, `render-*`, `net`, `mesher`, `framework`, `online`,
-  `features/*`). `client`'s own code is only the adapter the patches call.
-- Platform modules never see game types. `features/*` depend only on `framework`.
-- Use Mojang's official names. Comments explain why, especially browser limits ("must not block",
-  "worker-side, no game objects", "hot path, don't allocate").
-- Player-facing text is plain words, fitted to its box (`Ui.fit`, `Ui.wrap`). Screens fit 320x240
-  GUI units; `./gradlew :app-desktop:smokeLayout` checks.
-- Player-facing text is translated where it's shown: `Lang.tr("English")`, `Lang.format("%s joined",
-  name)` (Rust: `tr`, `lang::format`), never pieces glued together. Module, setting and HUD names are
-  translated by the framework. A new or changed string needs every `assets/incari/lang/*.json`
-  updated: `LangFilesTest` fails otherwise and writes the keys to `client/build/lang/keys.json`
-  (ADR 0079). Players' and servers' text is never translated.
+## Architecture
 
-## Docs
+`ARCHITECTURE.md` has the layers and module table, and each module's `README.md` has its code map and invariants. The parts that span modules:
 
-Write short: the point first, plain words, tables and lists over paragraphs, each fact once.
+- **The game reaches the machine only through `platform-api`** (window, input, audio, files, threads, networking). `platform-desktop` implements it with LWJGL and `platform-web` with TeaVM JSO and TypeScript. `app-desktop` and `app-web` each wire the same game to one platform.
+- **Graphics plug in lower**, at Mojang's own `GpuDevice` API: the desktop keeps Mojang's OpenGL backend and the browser uses `render-webgl2`, with the game's shaders translated to GLSL ES at build time (`tools/shaders`).
+- **`client` compiles the vendor tree and Incari's adapters together**, because calls go both ways. Vendor code compiles without lint; `strictCompile` rechecks Incari's half. Keep `client` a thin adapter and put logic in the strict modules (`net`, `mesher`, `framework`, `features/*`, `online`), which see no game types.
+- **Features** (`features/<name>`) depend on `:framework` only and see the game through its `Game` interface; `incari.client.modules` in `client` fills that in and fires the events. Adding one touches `settings.gradle.kts`, `gradle/module-boundaries.txt`, `client/build.gradle.kts`, `incari.client.modules.Features` and the table in `features/README.md` (its Rust column is checked by CI). Module, setting and HUD element ids are saved in player profiles, so never rename one.
+- **Module dependencies are an allowlist**, `gradle/module-boundaries.txt`. Changing it is an architecture change and needs an ADR. ArchUnit `BoundaryTest`s add package rules.
+- **The browser build** is compiled by `tools/webbuild`. `web-classlib` supplies JDK classes TeaVM lacks, and `tools/teavm-patches` holds fixed copies of TeaVM's own classes.
+- **`rust/` is a separate experimental client** (not a Gradle module): Incari ported to Horizon, a Rust rewrite of the game. `rust/mods` holds the client and one mod per feature, applied to a pinned Horizon commit. No Incari Java runs in it.
 
-- New decision → an ADR in `docs/adr/` plus a line in its index.
-- Module changed → its `README.md`, and `ARCHITECTURE.md` if the module table changes.
+`docs/adr/` records why things are as they are. Read the ADRs for an area before changing it (index in `docs/adr/README.md`), and add one for a decision someone would otherwise have to rediscover.
 
-## Commits
+## Browser constraints on Java code
 
-Sign off every commit (`git commit -s`). Subjects are `<area>: <summary>`. Renderer, networking,
-patch and licensing changes need a human reviewer (`.github/CODEOWNERS`).
+Code that ends up in the browser build must work under TeaVM, not only on the desktop JVM:
+
+- **Threads are cooperative on one core.** A blocking call on the render thread stalls the frame, and hangs forever if what it waits for needs the render thread. Make it async or move it to a worker (`docs/threading.md`).
+- **Web Workers share no objects.** Each is its own WebAssembly instance; work crosses as flat data in buffers.
+- **Closed world:** reflection must be declared or removed.
+- **Files live in memory** and are written behind to browser storage by a worker.
+- **Memory, download size and start-up are budgeted** (`app-web/download-budget.properties`, `docs/benchmark.md`). Renderer and networking changes need performance numbers in the PR.
+
+## Code conventions the build enforces
+
+- Java warnings are errors. NullAway runs in JSpecify mode: unannotated means non-null, so mark exceptions `@Nullable`.
+- TypeScript in `app-web/src/main/ts` uses only syntax Node's type stripping can erase, because tests run straight from source.
