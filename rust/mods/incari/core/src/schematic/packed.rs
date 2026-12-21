@@ -48,6 +48,11 @@ impl Packed {
         self.len == 0
     }
 
+    /// The words the entries are packed in, for a file.
+    pub fn words(&self) -> &[u64] {
+        &self.data
+    }
+
     pub fn bits(&self) -> u32 {
         self.bits
     }

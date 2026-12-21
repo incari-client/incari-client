@@ -38,7 +38,7 @@ Rust build has it (ADR 0068, 0069): its settings and HUD are the Rust client's o
 | [Reach Display](reachdisplay/README.md) | Combat | Your last hit's reach | Ported |
 | [Saturation](saturation/README.md) | HUD | Saturation shown on the hunger bar | Ported |
 | [Replay](replay/README.md) | Utility | Record what you play, watch it from any angle, fly camera paths | Not yet |
-| [Schematics](schematics/README.md) | Utility | Ghost blocks of a schematic to build by | Ported |
+| [Schematics](schematics/README.md) | Utility | Ghost blocks of a schematic to build by; saves a picked area as one | Ported |
 | [Shield & Totem HUD](shieldtotem/README.md) | HUD | Shield durability and totem count | Ported |
 | [Short Items](shortitems/README.md) | Visual | Smaller first-person held items | Ported |
 | [Shift Drag](shiftdrag/README.md) | Utility | Shift-drag across slots to move each stack | Ported |

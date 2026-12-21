@@ -59,6 +59,19 @@ bindings = [
 ]
 
 [[injection]]
+id = "click"
+hook = "mouse_button_pre"
+hook_version = 1
+kind = "HEAD"
+helper = "click.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "button", ty = "i32", value = "button" },
+  { name = "pressed", ty = "bool", value = "pressed" },
+  { name = "canceled", ty = "&mut bool", value = "&mut *canceled" },
+]
+
+[[injection]]
 id = "hud"
 hook = "render_gui_post"
 hook_version = 1

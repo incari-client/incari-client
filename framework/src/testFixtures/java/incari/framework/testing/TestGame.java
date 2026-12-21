@@ -355,6 +355,45 @@ public final class TestGame implements KeyInput, Game {
         }
     }
 
+    /** The files modules saved ({@link Game#saveFile}), by {@code folder/name}. */
+    public final Map<String, byte[]> saved = new HashMap<>();
+
+    /** Whether saving a file works. */
+    public boolean canSave = true;
+
+    @Override
+    public @Nullable String saveFile(String folder, String fileName, byte[] bytes) {
+        if (!canSave) {
+            return null;
+        }
+        saved.put(folder + "/" + fileName, bytes);
+        return fileName;
+    }
+
+    @Override
+    public void closeScreen() {
+        screens.add("close");
+    }
+
+    /** The block the player looks at ({@link Game#lookingAt}); null for none. */
+    public int @Nullable [] lookingAt;
+
+    @Override
+    public boolean lookingAt(int range, int[] block) {
+        int[] at = lookingAt;
+        if (at == null) {
+            return false;
+        }
+        System.arraycopy(at, 0, block, 0, 3);
+        return true;
+    }
+
+    /** The key as the config writes it: {@code keyboard:5}. */
+    @Override
+    public String keyName(Key key) {
+        return key.encode();
+    }
+
     @Override
     public void askText(String title, String prompt, String initial, java.util.function.Consumer<String> entered) {
         screens.add("ask:" + title);
@@ -575,6 +614,20 @@ public final class TestGame implements KeyInput, Game {
     /** Fires the click event as the game does for a press of {@code button} over the world. */
     public void click(int button) {
         system.events().fireClick(button);
+    }
+
+    /**
+     * Presses {@code button} over the world as the game does: the tool click event, then the click
+     * event if no tool took it.
+     *
+     * @return whether a tool took it
+     */
+    public boolean toolClick(int button) {
+        if (system.events().fireToolClick(button)) {
+            return true;
+        }
+        click(button);
+        return false;
     }
 
     /** Fires the attack event as the game does for a hit {@code reach} blocks away. */

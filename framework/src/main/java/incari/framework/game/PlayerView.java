@@ -114,6 +114,11 @@ public interface PlayerView {
     /** The compass bearing they face, degrees clockwise from north: 0 north, 90 east, 180 south. */
     float heading();
 
+    /** How far down they look, in degrees: 90 straight down, 0 level, -90 straight up. */
+    default float pitch() {
+        return 0;
+    }
+
     /** The dimension they're in, by the game's id ({@link #OVERWORLD}, {@link #NETHER}, {@link #END}). */
     String dimension();
 

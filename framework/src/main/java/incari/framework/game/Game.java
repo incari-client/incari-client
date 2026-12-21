@@ -1,5 +1,6 @@
 package incari.framework.game;
 
+import incari.framework.setting.Key;
 import incari.framework.waypoint.Waypoint;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -130,6 +131,24 @@ public interface Game {
         @Override
         public void chooseFile(
                 String title, String folder, List<String> extensions, BiConsumer<String, byte[]> chosen) {}
+
+        @Override
+        public @Nullable String saveFile(String folder, String fileName, byte[] bytes) {
+            return null;
+        }
+
+        @Override
+        public void closeScreen() {}
+
+        @Override
+        public boolean lookingAt(int range, int[] block) {
+            return false;
+        }
+
+        @Override
+        public String keyName(Key key) {
+            return "";
+        }
 
         @Override
         public void openScreenshots() {}
@@ -433,6 +452,30 @@ public interface Game {
      * file's name and contents (game thread, screen closed), and isn't called on cancel.
      */
     void chooseFile(String title, String folder, List<String> extensions, BiConsumer<String, byte[]> chosen);
+
+    /**
+     * Saves {@code bytes} as {@code fileName} in the game directory's {@code folder}, where {@link
+     * #chooseFile} finds it; in the browser it's downloaded too. A file already there is kept: the
+     * new one gets a number.
+     *
+     * @return the name it was saved under, or null if it couldn't be
+     */
+    @Nullable
+    String saveFile(String folder, String fileName, byte[] bytes);
+
+    /** Closes whatever screen is open over the world, back to playing. Nothing outside a world. */
+    void closeScreen();
+
+    /**
+     * The block the player looks at, however far past their reach, up to {@code range} blocks away:
+     * its x, y, z into {@code block}.
+     *
+     * @return false, {@code block} untouched, if there's none
+     */
+    boolean lookingAt(int range, int[] block);
+
+    /** What {@code key} is called on the player's keyboard, as the settings show it ("B"). */
+    String keyName(Key key);
 
     /** Recording worlds and watching them again (ADR 0078). {@link Replay#NONE} where there's none. */
     default Replay replay() {

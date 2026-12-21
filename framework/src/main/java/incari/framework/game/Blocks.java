@@ -52,6 +52,16 @@ public interface Blocks {
         public String name(int state) {
             return "";
         }
+
+        @Override
+        public String text(int state) {
+            return "minecraft:air";
+        }
+
+        @Override
+        public int dataVersion() {
+            return 0;
+        }
     };
 
     /**
@@ -85,4 +95,13 @@ public interface Blocks {
 
     /** {@code state}'s block's name in the player's language ("Oak Stairs"). */
     String name(int state);
+
+    /**
+     * {@code state} as the game writes it, {@code minecraft:oak_stairs[facing=north,half=bottom]}: what
+     * a file keeps, and {@link #state} reads back. Slow-ish: once per kind of state, not per block.
+     */
+    String text(int state);
+
+    /** The data version of the game running, for a file to say what {@link #text} was written by. */
+    int dataVersion();
 }

@@ -1377,7 +1377,8 @@ fn replay() -> Module {
 }
 
 fn schematics() -> Module {
-    // Java shows Place, Turn, Mirror and Unload only while a schematic is loaded, which no setting
+    // Java shows Move, Place, Turn, Mirror and Unload only while a schematic is loaded, Save... only
+    // with an area picked and Put away only with the tool out, which no setting
     // says: they show always here, and the game side ignores them with none loaded.
     module!(
         "schematics",
@@ -1388,6 +1389,20 @@ fn schematics() -> Module {
     .setting(
         s::action("choose", "Schematic", "Choose...")
             .described("Picks a schematic file to build: .litematic, .schem or .nbt."),
+    )
+    .setting(s::action("select", "Save a build", "Select area").described(
+        "Pick two corners in the world, then save what's between them as a .litematic file.",
+    ))
+    .setting(
+        s::action("save-area", "Selected area", "Save...")
+            .described("Saves the blocks between the two corners as a file."),
+    )
+    .setting(s::action("move", "Move and turn", "Start").described(
+        "Right click pushes it the way you look, left click pulls it back; sneak and click to turn it.",
+    ))
+    .setting(
+        s::action("stop-tool", "Schematic tool", "Put away")
+            .described("Gives the mouse buttons back to the game."),
     )
     .setting(
         s::action("here", "Place", "Here")
@@ -1449,6 +1464,9 @@ fn schematics() -> Module {
             .described("A block where the schematic has air.")
             .shown(Shown::When("highlight", true)),
     )
+    .setting(s::key("tool-key", "Tool key", Key::Keyboard(5)).described(
+        "Moves the loaded schematic, or selects an area to save. Sneak to always select.",
+    ))
     .setting(
         s::key("here-key", "Place here key", Key::None)
             .described("Moves the schematic's corner to where you stand."),
@@ -1484,6 +1502,13 @@ fn schematics() -> Module {
         HudElement::new("materials", "Material list", Anchor::TopRight, 4, 60)
             .with(s::int("rows", "Rows", 3, 20, 8).described("How many items it lists at most.")),
     )
+    .element(HudElement::new(
+        "tool",
+        "Schematic tool",
+        Anchor::Left,
+        4,
+        0,
+    ))
 }
 
 fn shulker_tooltips() -> Module {

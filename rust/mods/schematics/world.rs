@@ -8,7 +8,8 @@ use crate::game::incari_schematics as m;
 use crate::game::native_hooks::{NativeFill, NativeGhost, NativeGhosts, NativeLine};
 use horizon_world::registry::BlockStateId;
 use incari_core::schematic::hud::{self as panels, Items};
-use incari_core::schematic::session::{self, Ghosts, Keys, Look, Player, WorldBox};
+use incari_core::schematic::session::{self, Ghosts, Keys, Look, Player, Request, WorldBox};
+use incari_core::schematic::tool::{self, Tool};
 use incari_core::schematic::{Blocks, Mirror, UNKNOWN};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -47,6 +48,81 @@ impl Blocks for World<'_, '_> {
     fn item_id(&self, state: u32) -> String {
         self.0.native_state_item(BlockStateId(state)).unwrap_or_default()
     }
+    fn text(&self, state: u32) -> String {
+        self.0.native_state_text(BlockStateId(state))
+    }
+    fn data_version(&self) -> i32 {
+        horizon_world::DATA_VERSION
+    }
+}
+
+/// The block in view, as far as the tool picks one.
+fn looking_at(game: &super::Game<'_>) -> Option<[i32; 3]> {
+    game.raycast(tool::RANGE).map(|h| [h.block_x, h.block_y, h.block_z])
+}
+
+fn sneaking(game: &super::Game<'_>) -> bool {
+    game.mapping("key.sneak").is_ok_and(|mapping| mapping.is_some_and(|m| m.down))
+}
+
+fn epoch_ms() -> i64 {
+    horizon_os::time::SystemTime::now()
+        .duration_since(horizon_os::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Saves `nbt`, gzipped, as `name.litematic` in the schematics folder (a number added if there's
+/// one already), and in the browser hands it to the player too. The file's name, or None.
+fn save(game: &mut super::Game<'_>, name: &str, nbt: &[u8]) -> Option<String> {
+    use incari_core::schematic::{FOLDER, litematic_writer::EXTENSION};
+    use std::io::Write;
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(nbt).ok()?;
+    let bytes = gz.finish().ok()?;
+    let mut file = format!("{name}{EXTENSION}");
+    let mut n = 2;
+    while horizon_os::fs::metadata(game_dir().join(FOLDER).join(&file)).is_ok() {
+        file = format!("{name} ({n}){EXTENSION}");
+        n += 1;
+    }
+    if !(PLATFORM.write)(&format!("{FOLDER}/{file}"), &bytes) {
+        return None;
+    }
+    // False on the desktop, where the folder shows it.
+    let _ = game.native_download(&file, bytes);
+    Some(file)
+}
+
+/// Does what the session asked for.
+fn requests(game: &mut super::Game<'_>) {
+    for request in session::with(session::Session::take_requests).unwrap_or_default() {
+        match request {
+            Request::AskName => c::open(game, incari_core::screens::text_entry::name_area()),
+            Request::Save(name, nbt) => {
+                let file = save(game, &name, &nbt);
+                session::with(|s| s.saved(&name, file.as_deref()));
+            }
+        }
+    }
+}
+
+/// A mouse button before the game hears it; true when the tool took the press.
+pub(super) fn click(game: &mut super::Game<'_>, button: i32, pressed: bool) -> bool {
+    if !pressed || !(0..=1).contains(&button) || !game.playing() {
+        return false;
+    }
+    if session::with(|s| s.tool()).is_none_or(|t| t == Tool::None) {
+        return false;
+    }
+    let Some(look) = c::settings(m::ID, Look::of) else {
+        return false;
+    };
+    let g: &super::Game<'_> = game;
+    let Some(me) = player(g) else {
+        return false;
+    };
+    let (blocks, sneaking, at) = (World(g), sneaking(g), looking_at(g));
+    session::with(|s| s.tool_click(button == 1, sneaking, at, &blocks, me, &look)).unwrap_or(false)
 }
 
 /// Raw deflate for the gzipped files, at most `limit` bytes.
@@ -115,6 +191,7 @@ fn player(game: &super::Game<'_>) -> Option<Player> {
     game.native_player().map(|p| Player {
         pos: [p.x, p.y, p.z],
         yaw: p.yaw,
+        pitch: p.pitch,
         dimension: incari_core::schematic::session::dimension_key(&p.dimension),
     })
 }
@@ -142,13 +219,23 @@ pub(super) fn tick(game: &mut super::Game<'_>) {
             s.left_world(&blocks);
         }
         if let Some(look) = &look {
-            s.tick(&blocks, me, look, inflate);
+            if s.tool() == Tool::Select
+                && let Some(me) = me
+            {
+                s.aim(looking_at(g), me);
+            }
+            s.tick(&blocks, me, look, inflate, epoch_ms());
+        } else {
+            // The module's off: the mouse is the game's again.
+            s.drop_tool();
         }
         (s.take_messages(), std::mem::take(&mut s.wants_one_layer))
     });
-    let Some((messages, one_layer)) = said else {
+    let Some((mut messages, one_layer)) = said else {
         return;
     };
+    requests(game);
+    messages.extend(session::with(session::Session::take_messages).unwrap_or_default());
     for message in messages {
         game.native_chat(&message);
     }
@@ -166,23 +253,24 @@ pub(super) fn key(game: &mut super::Game<'_>, name: &str, pressed: bool) {
     let Some((keys, look)) = c::settings(m::ID, |s| (Keys::of(s), Look::of(s))) else {
         return;
     };
-    let sneaking = game.mapping("key.sneak").is_ok_and(|mapping| mapping.is_some_and(|m| m.down));
-    let Some(action) = keys.action(incari_core::input::Key::from_name(name), sneaking) else {
+    let Some(action) = keys.action(incari_core::input::Key::from_name(name), sneaking(game)) else {
         return;
     };
     let g: &super::Game<'_> = game;
     let blocks = World(g);
     let me = player(g);
     session::with(|s| s.act(action, &blocks, me, &look));
+    requests(game);
 }
 
-/// The two HUD elements. Hot path: their lines are cached by the client's code.
+/// The three HUD elements. Hot path: their lines are cached by the client's code.
 pub(super) fn hud(game: &super::Game<'_>, batch: &mut horizon_client::hud::HudBatch) {
     let Some(look) = c::settings(m::ID, Look::of) else {
         return;
     };
     let g = game;
     c::element(g, batch, m::ID, "status", |canvas| session::with(|s| panels::status(canvas, s, &look)).flatten());
+    c::element(g, batch, m::ID, "tool", |canvas| session::with(|s| panels::tool(canvas, s, &look)).flatten());
     // An item's name: its own, else its block's (the game's text for a missing key is the key).
     let name = |id: &str| {
         let keys = m::name_keys(id);
@@ -205,7 +293,7 @@ fn with_boxes<R>(game: &super::Game<'_>, look: &Look, f: impl FnOnce(&[WorldBox]
     })
 }
 
-/// The schematic's box and its wrong blocks' edges. Horizon keeps 1024 lines a frame: the
+/// The selected area, the schematic's box and its wrong blocks' edges. Horizon keeps 1024 lines a frame: the
 /// outline's first, then each problem's while there's room (their fills show them all).
 pub(super) fn lines(game: &super::Game<'_>, lines: &mut Vec<NativeLine>) {
     let Some(look) = c::settings(m::ID, Look::of) else {
@@ -227,10 +315,9 @@ pub(super) fn ghosts(game: &super::Game<'_>, ghosts: &mut NativeGhosts) {
         return;
     };
     let shown = session::with(|s| s.loaded().map(|l| (s.ghost_bounds(), Rc::as_ptr(&l.schematic) as u64))).flatten();
-    let Some((bounds, source)) = shown else {
-        return;
-    };
-    if look.ghosts != Ghosts::None {
+    if look.ghosts != Ghosts::None
+        && let Some((bounds, source)) = shown
+    {
         ghosts.source = source;
         ghosts.bounds = bounds;
         ghosts.alpha = look.alpha();

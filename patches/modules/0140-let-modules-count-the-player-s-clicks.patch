@@ -5,13 +5,15 @@ Subject: [PATCH] modules: Let modules count the player's clicks
 
 The click event (ADR 0052): each mouse press over the world, for CPS and Keystrokes.
 
+Signed-off-by: incari-client <335801235+incari-client@users.noreply.github.com>
+
 diff --git a/src/main/java/net/minecraft/client/MouseHandler.java b/src/main/java/net/minecraft/client/MouseHandler.java
-index d9d98c38c1a37c8c89e76d82042f784f8bfa2704..3c2c6be35cae7f708a8d1805f8e00f02f474aeec 100644
+index d9d98c38c1a37c8c89e76d82042f784f8bfa2704..08de02dd8859b50147234fdbda9dfe8c638954d1 100644
 --- a/src/main/java/net/minecraft/client/MouseHandler.java
 +++ b/src/main/java/net/minecraft/client/MouseHandler.java
-@@ -133,2 +133,5 @@
-                 if (pressed) {
-+                    // Incari start: modules count clicks (CPS)
-+                    incari.client.modules.ModuleInput.click(rawButtonInfo.button());
-+                    // Incari end
-                     KeyMapping.click(mouseKey);
+@@ -130,2 +130,5 @@
+             if (this.minecraft.gui.screen() == null && this.minecraft.gui.overlay() == null) {
++                // Incari start: modules count clicks (CPS), and a module's tool may take one (Schematics)
++                if (pressed && incari.client.modules.ModuleInput.click(rawButtonInfo.button())) return;
++                // Incari end
+                 InputConstants.Key mouseKey = InputConstants.Type.MOUSE.getOrCreate(rawButtonInfo.button());

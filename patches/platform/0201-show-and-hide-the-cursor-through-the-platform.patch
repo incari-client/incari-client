@@ -5,7 +5,7 @@ Subject: [PATCH] platform: Show and hide the cursor through the platform
 
 
 diff --git a/src/main/java/net/minecraft/client/MouseHandler.java b/src/main/java/net/minecraft/client/MouseHandler.java
-index c1f6d84cdff0eef01d8d478c9d3a7352a55895bd..8a366c551b1b841c2574a93c434ce45d84544110 100644
+index 1f99ca2d592afdba371d11364369f87f6218707d..937eedc8337190b835622922399d2c8362b63244 100644
 --- a/src/main/java/net/minecraft/client/MouseHandler.java
 +++ b/src/main/java/net/minecraft/client/MouseHandler.java
 @@ -270,8 +270,8 @@

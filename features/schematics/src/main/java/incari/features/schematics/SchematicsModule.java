@@ -1,11 +1,13 @@
 package incari.features.schematics;
 
 import incari.features.schematics.format.BlockSpec;
+import incari.features.schematics.format.LitematicWriter;
 import incari.features.schematics.format.Schematic;
 import incari.features.schematics.format.SchematicException;
 import incari.features.schematics.format.SchematicFiles;
 import incari.framework.Category;
 import incari.framework.Module;
+import incari.framework.event.ClickListener;
 import incari.framework.event.Events;
 import incari.framework.game.Blocks;
 import incari.framework.game.Game;
@@ -32,6 +34,9 @@ import org.jspecify.annotations.Nullable;
  * {@code .schem} and the game's structure {@code .nbt}. One schematic at a time, kept until another
  * is chosen or it's unloaded, whatever world the player goes to; drawn and checked only in the
  * dimension it was placed in.
+ *
+ * <p>Its tool takes the mouse while it's out ({@link Tool}): to pick an area's two corners and save
+ * the blocks between as a {@code .litematic}, or to push and turn the schematic into place.
  */
 public final class SchematicsModule extends Module {
 
@@ -43,6 +48,31 @@ public final class SchematicsModule extends Module {
 
     /** Ticks between the material list's counts. */
     static final int MATERIAL_TICKS = 10;
+
+    /** How far the tool picks a block, well past the player's reach: a big build's far corner. */
+    static final int TOOL_RANGE = 96;
+
+    /** Looking this far up or down, degrees, the tool moves the schematic up or down. */
+    private static final float STEEP = 45;
+
+    /** The first corner's box, the second's, and the box of the block a click would pick. */
+    private static final int FIRST_COLOR = 0xFF55FF55;
+
+    private static final int SECOND_COLOR = 0xFFFFAA00;
+    private static final int AIM_COLOR = 0xFFFFFFFF;
+
+    /** B, as the game numbers keys: neither the game nor another module uses it. */
+    private static final int KEY_B = 5;
+
+    /** What the mouse's buttons do. */
+    enum Tool {
+        /** What the game has them do. */
+        NONE,
+        /** Pick the two corners of an area to save. */
+        SELECT,
+        /** Move and turn the schematic. */
+        MOVE
+    }
 
     /** What's shown as ghosts. */
     enum Ghosts {
@@ -81,6 +111,22 @@ public final class SchematicsModule extends Module {
     final ActionSetting choose = settings()
             .action("choose", "Schematic", "Choose...", this::chooseFile)
             .describedAs("Picks a schematic file to build: .litematic, .schem or .nbt.");
+    final ActionSetting select = settings()
+            .action("select", "Save a build", "Select area", this::startSelecting)
+            .describedAs("Pick two corners in the world, then save what's between them as a .litematic file.");
+    final ActionSetting saveArea = settings()
+            .action("save-area", "Selected area", "Save...", this::askToSave)
+            .describedAs("Saves the blocks between the two corners as a file.")
+            .visibleWhen(this::hasArea);
+    final ActionSetting move = settings()
+            .action("move", "Move and turn", "Start", this::startMoving)
+            .describedAs(
+                    "Right click pushes it the way you look, left click pulls it back; sneak and click to turn it.")
+            .visibleWhen(this::isLoaded);
+    final ActionSetting stopTool = settings()
+            .action("stop-tool", "Schematic tool", "Put away", this::putAway)
+            .describedAs("Gives the mouse buttons back to the game.")
+            .visibleWhen(() -> tool() != Tool.NONE);
     final ActionSetting here = settings()
             .action("here", "Place", "Here", this::moveHere)
             .describedAs("Moves the schematic's corner to where you stand.")
@@ -132,6 +178,10 @@ public final class SchematicsModule extends Module {
             .color("extra-color", "Extra block", 0xFF55FF)
             .describedAs("A block where the schematic has air.")
             .visibleWhen(highlight::get);
+    final KeySetting toolKey = settings()
+            .key("tool-key", "Tool key", Key.keyboard(KEY_B))
+            .describedAs("Moves the loaded schematic, or selects an area to save. Sneak to always select.")
+            .onPress(this::toolKeyPressed);
     final KeySetting hereKey = settings()
             .key("here-key", "Place here key", Key.NONE)
             .describedAs("Moves the schematic's corner to where you stand.")
@@ -159,6 +209,21 @@ public final class SchematicsModule extends Module {
 
     private @Nullable Loaded loaded;
 
+    private Tool tool = Tool.NONE;
+    private final Selection selection = new Selection();
+
+    /** The area being read to save, a part a tick. */
+    private @Nullable AreaReader reader;
+
+    /** The dimension {@link #selection} and {@link #reader} are in. */
+    private @Nullable String toolDimension;
+
+    /** The block a click would pick, as of the last tick; meaningful while selecting. */
+    private final int[] aim = new int[3];
+
+    /** Whether {@link #aim} has been worked out since the tool came out. */
+    private boolean aimed;
+
     /** The layer drawn, in world y, while {@link #layers} isn't All. */
     private int layer;
 
@@ -179,6 +244,7 @@ public final class SchematicsModule extends Module {
 
     private final StatusPanel status = new StatusPanel(this);
     private final MaterialPanel materials = new MaterialPanel(this);
+    private final ToolPanel toolPanel = new ToolPanel(this);
 
     /** A schematic loaded and placed: what's worked out from it once, and again as it moves. */
     static final class Loaded {
@@ -239,11 +305,19 @@ public final class SchematicsModule extends Module {
                 Category.UTILITY);
         hud(status);
         hud(materials);
+        hud(toolPanel);
         on(Events.TICK, this::tick);
         on(Events.WORLD, this::draw);
         on(Events.LEAVE, this::left);
+        on(Events.TOOL_CLICK, this::toolClick);
         ghosts.onChange(this::ghostsChanged);
         layers.onChange(this::layersChanged);
+        toolKey.onChange(toolPanel::changed);
+    }
+
+    @Override
+    protected void onDisable() {
+        dropTool();
     }
 
     /** The game, for the HUD elements. */
@@ -311,8 +385,213 @@ public final class SchematicsModule extends Module {
         materials.changed();
     }
 
+    /** What the mouse does now. */
+    Tool tool() {
+        return tool;
+    }
+
+    Selection selection() {
+        return selection;
+    }
+
+    /** The area being saved, or null. */
+    @Nullable
+    AreaReader reader() {
+        return reader;
+    }
+
+    /** What the tool key is called on the player's keyboard. */
+    String toolKeyName() {
+        return system().game().keyName(toolKey.get());
+    }
+
+    private boolean hasArea() {
+        return selection.isComplete();
+    }
+
+    private void say(String message) {
+        system().game().showMessage(name(), message);
+    }
+
+    /** Takes the tool out to pick an area's corners, and shows the world. */
+    void startSelecting() {
+        PlayerView player = system().game().player();
+        if (player == null) {
+            say(Lang.tr("Join a world first."));
+            return;
+        }
+        takeOut(Tool.SELECT, player.dimension());
+    }
+
+    /** Takes the tool out to move the schematic, and shows the world. */
+    void startMoving() {
+        Loaded now = loaded;
+        PlayerView player = system().game().player();
+        if (now == null) {
+            return;
+        }
+        if (player == null) {
+            say(Lang.tr("Join a world first."));
+            return;
+        }
+        if (!now.placement.isIn(player.dimension())) {
+            say(Lang.tr("It's in another dimension: Place brings it here."));
+            return;
+        }
+        takeOut(Tool.MOVE, player.dimension());
+    }
+
+    private void takeOut(Tool next, String in) {
+        // The buttons work with the module off, but nothing of it shows then.
+        setEnabled(true);
+        if (reader == null && !in.equals(toolDimension)) {
+            selection.clear();
+            toolDimension = in;
+        }
+        tool = next;
+        aimed = false;
+        toolPanel.changed();
+        system().game().closeScreen();
+    }
+
+    /** Gives the mouse back to the game; an area picked is forgotten, a file being saved isn't. */
+    private void putAway() {
+        tool = Tool.NONE;
+        selection.clear();
+        toolPanel.changed();
+    }
+
+    /** {@link #putAway}, and the area being saved given up: the world it's in is gone. */
+    private void dropTool() {
+        putAway();
+        if (reader != null) {
+            reader = null;
+            say(Lang.tr("Saving stopped: the area is out of sight."));
+        }
+    }
+
+    private void toolKeyPressed() {
+        switch (tool) {
+            case NONE -> {
+                if (loaded != null && !sneaking()) {
+                    startMoving();
+                } else {
+                    startSelecting();
+                }
+            }
+            case SELECT -> {
+                if (selection.isComplete() && !sneaking()) {
+                    askToSave();
+                } else {
+                    putAway();
+                }
+            }
+            case MOVE -> putAway();
+        }
+    }
+
+    /** A click with the tool out: it's the tool's, not the game's. */
+    private boolean toolClick(int button) {
+        PlayerView player = system().game().player();
+        boolean right = button == ClickListener.RIGHT;
+        if (tool == Tool.NONE || player == null || (!right && button != ClickListener.LEFT)) {
+            return false;
+        }
+        if (tool == Tool.SELECT) {
+            aim(player);
+            selection.pick(right ? 1 : 0, aim);
+            toolPanel.changed();
+        } else if (!inDimension) {
+            say(Lang.tr("It's in another dimension: Place brings it here."));
+        } else if (sneaking()) {
+            turn(right ? 1 : -1);
+        } else {
+            push(player, right ? 1 : -1);
+        }
+        return true;
+    }
+
+    /** Works out the block a click would pick: the one looked at, else the one the player stands in. */
+    private void aim(PlayerView player) {
+        if (!system().game().lookingAt(TOOL_RANGE, aim)) {
+            aim[0] = floor(player.x());
+            aim[1] = floor(player.y());
+            aim[2] = floor(player.z());
+        }
+        aimed = true;
+    }
+
+    /** Asks what to call the selected area's file, then saves it. */
+    private void askToSave() {
+        if (!selection.isComplete()) {
+            return;
+        }
+        if (reader != null) {
+            say(Lang.tr("Still saving the last area."));
+            return;
+        }
+        if (selection.volume() > AreaReader.MAX_BLOCKS) {
+            say(Lang.format("%s is too big to save: %s blocks at most.", selection.sizeText(), AreaReader.MAX_BLOCKS));
+            return;
+        }
+        system().game()
+                .askText(
+                        Lang.tr("Save the area"),
+                        Lang.tr("What to call the file. Entities and what chests hold aren't saved."),
+                        Lang.tr("My build"),
+                        this::save);
+    }
+
+    /** Starts reading the selected area for the file {@code typed}; the tool goes away. */
+    private void save(String typed) {
+        if (!selection.isComplete()) {
+            return;
+        }
+        String name = AreaReader.fileName(typed, "schematic");
+        try {
+            reader = new AreaReader(name, selection, system().game().blocks().dataVersion());
+        } catch (SchematicException e) {
+            say(Lang.format("Couldn't save %s.", name));
+            return;
+        }
+        setEnabled(true);
+        putAway();
+        system().game().closeScreen();
+    }
+
+    /** Reads on; the file is written once everything's read. */
+    private void readArea(AreaReader now) {
+        toolPanel.changed();
+        if (!now.read(system().game().blocks())) {
+            return;
+        }
+        reader = null;
+        Schematic built = now.schematic();
+        if (built.blockCount() == 0) {
+            say(Lang.tr("There are no blocks between the corners."));
+            return;
+        }
+        String saved = system().game()
+                .saveFile(
+                        FOLDER,
+                        now.name + LitematicWriter.EXTENSION,
+                        LitematicWriter.write(built, System.currentTimeMillis()));
+        if (saved == null) {
+            say(Lang.format("Couldn't save %s.", now.name));
+            return;
+        }
+        String message = Lang.format("Saved %s. Load it with Choose...", saved);
+        if (now.unloaded() > 0) {
+            message += " " + Lang.format("%s blocks were too far away and are left out.", now.unloaded());
+        }
+        say(message);
+    }
+
     private void unloadSchematic() {
         loaded = null;
+        if (tool == Tool.MOVE) {
+            putAway();
+        }
         ghostRevision++;
         status.changed();
         materials.changed();
@@ -341,9 +620,25 @@ public final class SchematicsModule extends Module {
         if (now == null || player == null) {
             return;
         }
-        // The heading's nearest of north, east, south, west.
+        shift(now, player, sneaking() ? -1 : 1);
+    }
+
+    /** Moves it {@code step} blocks the way the player looks, up and down too. */
+    private void push(PlayerView player, int step) {
+        Loaded now = loaded;
+        if (now == null) {
+            return;
+        }
+        if (Math.abs(player.pitch()) > STEEP) {
+            raise(player.pitch() > 0 ? -step : step);
+        } else {
+            shift(now, player, step);
+        }
+    }
+
+    /** Moves it {@code step} blocks along the heading's nearest of north, east, south, west. */
+    private void shift(Loaded now, PlayerView player, int step) {
         int facing = Math.floorMod(Math.round(player.heading() / 90.0F), 4);
-        int step = sneaking() ? -1 : 1;
         int dx = facing == 1 ? step : facing == 3 ? -step : 0;
         int dz = facing == 2 ? step : facing == 0 ? -step : 0;
         now.placement.moveBy(dx, 0, dz);
@@ -431,6 +726,8 @@ public final class SchematicsModule extends Module {
 
     /** The world changed under it: what was found is forgotten, and looked for again. */
     private void left() {
+        dropTool();
+        toolDimension = null;
         Loaded now = loaded;
         if (now != null) {
             now.place(system().game().blocks());
@@ -451,6 +748,9 @@ public final class SchematicsModule extends Module {
         }
         dimension = in;
         inDimension = now == null || now.placement.isIn(in);
+        if (player != null && in != null) {
+            tickTool(player, in);
+        }
         if (now == null || player == null || !inDimension) {
             return;
         }
@@ -462,7 +762,59 @@ public final class SchematicsModule extends Module {
         }
     }
 
+    private void tickTool(PlayerView player, String in) {
+        if (toolDimension != null && !toolDimension.equals(in)) {
+            // Through a portal: the same coordinates are another place there.
+            dropTool();
+            toolDimension = null;
+        }
+        if (tool == Tool.SELECT) {
+            aim(player);
+        }
+        AreaReader now = reader;
+        if (now != null) {
+            readArea(now);
+        }
+    }
+
+    /** The picked corners, the area between them, and the block a click would pick. */
+    private void drawTool(WorldCanvas canvas) {
+        if (tool != Tool.SELECT) {
+            return;
+        }
+        if (selection.isComplete()) {
+            // Edges only: a fill hides the build being picked.
+            canvas.box(
+                    selection.min(0),
+                    selection.min(1),
+                    selection.min(2),
+                    selection.max(0),
+                    selection.max(1),
+                    selection.max(2),
+                    0xFF000000 | outlineColor.get(),
+                    0);
+        }
+        for (int which = 0; which < 2; which++) {
+            if (selection.has(which)) {
+                block(
+                        canvas,
+                        selection.corner(which, 0),
+                        selection.corner(which, 1),
+                        selection.corner(which, 2),
+                        which == 0 ? FIRST_COLOR : SECOND_COLOR);
+            }
+        }
+        if (aimed) {
+            block(canvas, aim[0], aim[1], aim[2], AIM_COLOR);
+        }
+    }
+
+    private static void block(WorldCanvas canvas, int x, int y, int z, int argb) {
+        canvas.box(x, y, z, x + 1, y + 1, z + 1, argb, 0);
+    }
+
     private void draw(WorldCanvas canvas) {
+        drawTool(canvas);
         Loaded now = loaded;
         if (now == null || !inDimension) {
             return;

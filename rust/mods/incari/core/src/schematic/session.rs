@@ -6,6 +6,7 @@ use super::data::Schematic;
 use super::materials::Materials;
 use super::nbt::Inflate;
 use super::placement::Placement;
+use super::tool::{self, AreaReader, Selection, Tool};
 use super::verifier::{self, Verifier};
 use super::{Blocks, Mirror, UNKNOWN, floor, formats};
 use crate::framework::setting::Settings;
@@ -50,6 +51,8 @@ pub struct Look {
     pub wrong_color: u32,
     pub state_color: u32,
     pub extra_color: u32,
+    /// The tool's key, which the tool's panel names.
+    pub tool_key: crate::input::Key,
 }
 
 impl Look {
@@ -74,6 +77,7 @@ impl Look {
             wrong_color: opaque("wrong-color"),
             state_color: opaque("state-color"),
             extra_color: opaque("extra-color"),
+            tool_key: s.key("tool-key"),
         }
     }
 
@@ -97,16 +101,18 @@ impl Default for Look {
             wrong_color: 0xFFFF_3333,
             state_color: 0xFFFF_AA00,
             extra_color: 0xFFFF_55FF,
+            tool_key: crate::input::Key::Keyboard(5),
         }
     }
 }
 
-/// Where the player is: their feet, Minecraft's yaw (0 faces south, 90 west), and their
-/// dimension (`dimension_key`).
+/// Where the player is: their feet, Minecraft's yaw (0 faces south, 90 west) and pitch (90 straight
+/// down), and their dimension (`dimension_key`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Player {
     pub pos: [f64; 3],
     pub yaw: f32,
+    pub pitch: f32,
     pub dimension: u64,
 }
 
@@ -149,16 +155,39 @@ pub enum Action {
     /// The layer drawn, up or down.
     Layer(i32),
     Unload,
+    /// The tool out to pick an area's corners.
+    Select,
+    /// The tool out to move the schematic.
+    Move,
+    /// The tool away, the area picked forgotten.
+    PutAway,
+    /// Name the area picked, to save it; with none picked, pick one.
+    SaveArea,
+    /// The tool's key, sneaking or not: takes it out, saves or puts it away.
+    ToolKey(bool),
+}
+
+/// What the session asks of the game side, done after a tick, key or click.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Request {
+    /// Ask what to call the area's file (`screens::text_entry`).
+    AskName,
+    /// Save this NBT, gzipped, as a file by this name, then `Session::saved`.
+    Save(String, Vec<u8>),
 }
 
 impl Action {
-    /// The module's action button `setting` (`here`, `turn`, `mirror`, `unload`).
+    /// The module's action button `setting` (`here`, `turn`, `select`...).
     pub fn of_button(setting: &str) -> Option<Self> {
         Some(match setting {
             "here" => Self::Here,
             "turn" => Self::Turn(1),
             "mirror" => Self::Mirror,
             "unload" => Self::Unload,
+            "select" => Self::Select,
+            "save-area" => Self::SaveArea,
+            "move" => Self::Move,
+            "stop-tool" => Self::PutAway,
             _ => return None,
         })
     }
@@ -167,6 +196,7 @@ impl Action {
 /// The module's keys (`here-key`...), from their settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Keys {
+    pub tool: crate::input::Key,
     pub here: crate::input::Key,
     pub turn: crate::input::Key,
     pub mirror: crate::input::Key,
@@ -178,6 +208,7 @@ pub struct Keys {
 impl Keys {
     pub fn of(s: &Settings) -> Self {
         Self {
+            tool: s.key("tool-key"),
             here: s.key("here-key"),
             turn: s.key("turn-key"),
             mirror: s.key("mirror-key"),
@@ -195,6 +226,7 @@ impl Keys {
         }
         let way = if sneaking { -1 } else { 1 };
         [
+            (self.tool, Action::ToolKey(sneaking)),
             (self.here, Action::Here),
             (self.turn, Action::Turn(way)),
             (self.mirror, Action::Mirror),
@@ -303,7 +335,27 @@ pub struct Session {
     /// Whether the player is in another dimension than the schematic's, as of the last tick: it's
     /// drawn and checked only in its own.
     away: bool,
+    tool: Tool,
+    selection: Selection,
+    /// The area being read to save, a part a tick.
+    reader: Option<AreaReader>,
+    /// The dimension `selection` and `reader` are in.
+    tool_dimension: Option<u64>,
+    /// The block a click would pick, while selecting (as of the last tick).
+    aim: Option<[i32; 3]>,
+    /// The name typed for the area's file, taken at the next tick.
+    named: Option<String>,
+    /// What the unread part of a finished area was, for the message once it's saved.
+    left_out: u32,
+    requests: Vec<Request>,
 }
+
+/// The first corner's box, the second's, and the box of the block a click would pick.
+const FIRST_COLOR: u32 = 0xFF55_FF55;
+const SECOND_COLOR: u32 = 0xFFFF_AA00;
+const AIM_COLOR: u32 = 0xFFFF_FFFF;
+/// Looking this far up or down, degrees, the tool moves the schematic up or down.
+const STEEP: f32 = 45.0;
 
 thread_local! {
     static SESSION: RefCell<Session> = RefCell::new(Session { ghost_revision: 1, ..Session::default() });
@@ -331,7 +383,241 @@ pub fn button(module: &str, setting: &str) -> bool {
     with(|s| s.queued.push(action)).is_some()
 }
 
+/// Whether button `setting` takes the tool out: the menu then closes, to show the world.
+pub fn opens_world(setting: &str) -> bool {
+    match setting {
+        "select" | "save-area" => true,
+        "move" => with(|s| s.is_loaded()).unwrap_or(false),
+        _ => false,
+    }
+}
+
+/// Whether both corners of an area are picked, and it can be named and saved.
+pub fn has_area() -> bool {
+    with(|s| s.reader.is_none() && s.selection.fits()).unwrap_or(false)
+}
+
+/// The player named the area's file: read and saved from the next tick on.
+pub fn name_area(typed: &str) {
+    with(|s| s.named = Some(typed.to_owned()));
+}
+
 impl Session {
+    pub fn tool(&self) -> Tool {
+        self.tool
+    }
+
+    pub fn selection(&self) -> &Selection {
+        &self.selection
+    }
+
+    /// The area being saved.
+    pub fn reader(&self) -> Option<&AreaReader> {
+        self.reader.as_ref()
+    }
+
+    /// What the game side is to do since the last call.
+    pub fn take_requests(&mut self) -> Vec<Request> {
+        std::mem::take(&mut self.requests)
+    }
+
+    fn take_out(&mut self, tool: Tool, player: Option<Player>) {
+        let Some(player) = player else {
+            self.say(lang::tr("Join a world first.").to_string());
+            return;
+        };
+        if tool == Tool::Move {
+            let Some(now) = &self.loaded else {
+                return;
+            };
+            if !now.placement.is_in(player.dimension) {
+                self.say(lang::tr("It's in another dimension: Place brings it here.").to_string());
+                return;
+            }
+        }
+        if self.reader.is_none() && self.tool_dimension != Some(player.dimension) {
+            self.selection = Selection::default();
+            self.tool_dimension = Some(player.dimension);
+        }
+        self.tool = tool;
+        self.aim = None;
+        self.hud_revision += 1;
+    }
+
+    /// Gives the mouse back to the game; an area picked is forgotten, a file being saved isn't.
+    fn put_away(&mut self) {
+        self.tool = Tool::None;
+        self.selection = Selection::default();
+        self.hud_revision += 1;
+    }
+
+    /// `put_away`, and the area being saved given up: the world it's in is gone, or the module is
+    /// off.
+    pub fn drop_tool(&mut self) {
+        if self.tool != Tool::None || self.selection.corners != [None; 2] {
+            self.put_away();
+        }
+        self.tool_dimension = None;
+        self.named = None;
+        if self.reader.take().is_some() {
+            self.hud_revision += 1;
+            self.say(lang::tr("Saving stopped: the area is out of sight.").to_string());
+        }
+    }
+
+    /// An area picked, for other modules' tests.
+    #[cfg(test)]
+    pub fn select_for_test(&mut self, a: [i32; 3], b: [i32; 3]) {
+        self.selection.corners = [Some(a), Some(b)];
+    }
+
+    fn ask_to_save(&mut self, player: Option<Player>) {
+        if self.selection.bounds().is_none() {
+            self.take_out(Tool::Select, player);
+        } else if self.reader.is_some() {
+            self.say(lang::tr("Still saving the last area.").to_string());
+        } else if !self.selection.fits() {
+            let size = self.selection.size_text();
+            self.say(lang::format(
+                "%s is too big to save: %s blocks at most.",
+                &[&size, &tool::MAX_BLOCKS],
+            ));
+        } else {
+            self.requests.push(Request::AskName);
+        }
+    }
+
+    fn tool_key(&mut self, sneaking: bool, player: Option<Player>) {
+        match self.tool {
+            Tool::None if self.is_loaded() && !sneaking => self.take_out(Tool::Move, player),
+            Tool::None => self.take_out(Tool::Select, player),
+            Tool::Select if self.selection.bounds().is_some() && !sneaking => {
+                self.ask_to_save(player);
+            }
+            Tool::Select | Tool::Move => self.put_away(),
+        }
+    }
+
+    /// A click over the world, the right button's or the left's, with `looking_at` the block in
+    /// view; true when the tool took it, and the game mustn't act on it.
+    pub fn tool_click(
+        &mut self,
+        right: bool,
+        sneaking: bool,
+        looking_at: Option<[i32; 3]>,
+        blocks: &dyn Blocks,
+        player: Player,
+        look: &Look,
+    ) -> bool {
+        match self.tool {
+            Tool::None => return false,
+            Tool::Select => {
+                // The block looked at, else the one the player stands in.
+                self.selection.corners[usize::from(right)] =
+                    Some(looking_at.unwrap_or_else(|| player.block()));
+                self.hud_revision += 1;
+            }
+            Tool::Move if self.away => {
+                self.say(lang::tr("It's in another dimension: Place brings it here.").to_string());
+            }
+            Tool::Move => {
+                let action = if sneaking {
+                    Action::Turn(if right { 1 } else { -1 })
+                } else if player.pitch.abs() > STEEP {
+                    Action::Raise(if right == (player.pitch > 0.0) { -1 } else { 1 })
+                } else {
+                    Action::Nudge(!right)
+                };
+                self.act(action, blocks, Some(player), look);
+            }
+        }
+        true
+    }
+
+    /// The block in view while selecting (None: the sky), each tick.
+    pub fn aim(&mut self, looking_at: Option<[i32; 3]>, player: Player) {
+        if self.tool == Tool::Select {
+            self.aim = Some(looking_at.unwrap_or_else(|| player.block()));
+        }
+    }
+
+    /// Starts reading the area once it's named, and reads on; the file goes to the game side once
+    /// everything's read.
+    fn save_area(&mut self, blocks: &dyn Blocks, millis: i64) {
+        if let Some(typed) = self.named.take()
+            && self.reader.is_none()
+        {
+            let name = tool::file_name(&typed, "schematic");
+            self.reader = AreaReader::new(name, &self.selection, blocks.data_version());
+            self.put_away();
+        }
+        let Some(mut reader) = self.reader.take() else {
+            return;
+        };
+        self.hud_revision += 1;
+        if !reader.read(blocks) {
+            self.reader = Some(reader);
+            return;
+        }
+        let name = reader.name.clone();
+        self.left_out = reader.unloaded;
+        let built = reader.build();
+        if built.block_count() == 0 {
+            self.say(lang::tr("There are no blocks between the corners.").to_string());
+            return;
+        }
+        let nbt = super::litematic_writer::write(&built, millis);
+        self.requests.push(Request::Save(name, nbt));
+    }
+
+    /// The game side saved the file (`Request::Save`) `name` as `file`, or couldn't.
+    pub fn saved(&mut self, name: &str, file: Option<&str>) {
+        let Some(file) = file else {
+            self.say(lang::format("Couldn't save %s.", &[&name]));
+            return;
+        };
+        let mut message = lang::format("Saved %s. Load it with Choose...", &[&file]);
+        if self.left_out > 0 {
+            message.push(' ');
+            message.push_str(&lang::format(
+                "%s blocks were too far away and are left out.",
+                &[&self.left_out],
+            ));
+        }
+        self.say(message);
+    }
+
+    /// The picked corners, the area between them, and the block a click would pick.
+    fn tool_boxes(&self, look: &Look, out: &mut Vec<WorldBox>) {
+        if self.tool != Tool::Select {
+            return;
+        }
+        if let Some((min, max)) = self.selection.bounds() {
+            out.push(WorldBox {
+                min,
+                max,
+                argb: look.outline_color,
+                // Edges only: a fill hides the build being picked.
+                fill: 0,
+            });
+        }
+        let [first, second] = self.selection.corners;
+        for (at, argb) in [
+            (first, FIRST_COLOR),
+            (second, SECOND_COLOR),
+            (self.aim, AIM_COLOR),
+        ] {
+            if let Some(min) = at {
+                out.push(WorldBox {
+                    min,
+                    max: min.map(|v| v + 1),
+                    argb,
+                    fill: 0,
+                });
+            }
+        }
+    }
+
     pub fn loaded(&self) -> Option<&Loaded> {
         self.loaded.as_ref()
     }
@@ -414,11 +700,24 @@ impl Session {
         player: Option<Player>,
         look: &Look,
     ) {
+        match action {
+            Action::Select => return self.take_out(Tool::Select, player),
+            Action::Move => return self.take_out(Tool::Move, player),
+            Action::PutAway => return self.put_away(),
+            Action::SaveArea => return self.ask_to_save(player),
+            Action::ToolKey(sneaking) => return self.tool_key(sneaking, player),
+            _ => {}
+        }
         let Some(now) = self.loaded.as_mut() else {
             return;
         };
         let p = &mut now.placement;
         match action {
+            Action::Select
+            | Action::Move
+            | Action::PutAway
+            | Action::SaveArea
+            | Action::ToolKey(_) => return,
             Action::Here => {
                 let Some(player) = player else {
                     return;
@@ -468,6 +767,9 @@ impl Session {
             }
             Action::Unload => {
                 self.loaded = None;
+                if self.tool == Tool::Move {
+                    self.put_away();
+                }
                 self.changed();
                 return;
             }
@@ -481,6 +783,7 @@ impl Session {
     /// The world changed under it (the player left it): what was found is forgotten, and looked
     /// for again.
     pub fn left_world(&mut self, blocks: &dyn Blocks) {
+        self.drop_tool();
         if let Some(now) = self.loaded.as_mut() {
             now.place(blocks);
             self.changed();
@@ -488,13 +791,15 @@ impl Session {
     }
 
     /// Once a tick: a chosen file loaded, buttons pressed done, the settings followed, the world
-    /// compared, and the material list counted every half second.
+    /// compared, and the material list counted every half second. `millis` is the time since 1970,
+    /// for a file saved.
     pub fn tick(
         &mut self,
         blocks: &dyn Blocks,
         player: Option<Player>,
         look: &Look,
         inflate: Inflate,
+        millis: i64,
     ) {
         if let Some((name, bytes)) = self.pending.take() {
             self.load(&name, &bytes, inflate, blocks, player);
@@ -523,6 +828,13 @@ impl Session {
             self.changed();
         }
         self.dimension = dimension;
+        if dimension.is_some() {
+            if self.tool_dimension.is_some() && self.tool_dimension != dimension {
+                // Through a portal: the same coordinates are another place there.
+                self.drop_tool();
+            }
+            self.save_area(blocks, millis);
+        }
         self.away =
             matches!((&self.loaded, dimension), (Some(now), Some(d)) if !now.placement.is_in(d));
         let (Some(now), Some(player)) = (self.loaded.as_mut(), player) else {
@@ -604,6 +916,7 @@ impl Session {
     /// extra blocks within range, nearest sections first, at most `MAX_BOXES`.
     pub fn boxes(&self, camera: [f64; 3], look: &Look, out: &mut Vec<WorldBox>) {
         out.clear();
+        self.tool_boxes(look, out);
         let Some(now) = self.loaded.as_ref().filter(|_| !self.away) else {
             return;
         };
@@ -705,6 +1018,7 @@ mod tests {
     const PLAYER: Player = Player {
         pos: [100.5, 64.0, 200.5],
         yaw: 0.0,
+        pitch: 0.0,
         dimension: 1,
     };
 
@@ -741,7 +1055,7 @@ mod tests {
 
     fn ticks(s: &mut Session, n: u64, blocks: &FakeBlocks, look: &Look) {
         for _ in 0..n {
-            s.tick(blocks, Some(PLAYER), look, stored_inflate);
+            s.tick(blocks, Some(PLAYER), look, stored_inflate, 0);
         }
     }
 
@@ -785,19 +1099,19 @@ mod tests {
             dimension: dimension_key("minecraft:the_nether"),
             ..PLAYER
         };
-        s.tick(&blocks, Some(nether), &look, stored_inflate);
+        s.tick(&blocks, Some(nether), &look, stored_inflate, 0);
         assert!(s.is_away());
         assert!(ghosts(&s, &look, &blocks).is_empty());
         let mut boxes = Vec::new();
         s.boxes([100.0, 64.0, 200.0], &look, &mut boxes);
         assert!(boxes.is_empty());
 
-        s.tick(&blocks, Some(PLAYER), &look, stored_inflate);
+        s.tick(&blocks, Some(PLAYER), &look, stored_inflate, 0);
         assert!(!s.is_away());
         assert_eq!(ghosts(&s, &look, &blocks).len(), 4);
 
         // Placed again where the player stands, it moves to their dimension.
-        s.tick(&blocks, Some(nether), &look, stored_inflate);
+        s.tick(&blocks, Some(nether), &look, stored_inflate, 0);
         s.act(Action::Here, &blocks, Some(nether), &look);
         assert!(!s.is_away());
         assert_eq!(ghosts(&s, &look, &blocks).len(), 4);
@@ -905,6 +1219,156 @@ mod tests {
             Some(Action::Turn(-1))
         );
         assert_eq!(keys.action(crate::input::Key::None, false), None);
+    }
+
+    /// Stone and stairs in a 3 x 2 x 1 area, the rest of it air, its corners picked.
+    fn pick_build(s: &mut Session, blocks: &FakeBlocks, look: &Look) {
+        blocks.set(10, 70, 5, "minecraft:stone");
+        blocks.set(12, 71, 5, "minecraft:oak_stairs[facing=north,half=top]");
+        s.act(Action::Select, blocks, Some(PLAYER), look);
+        // The corners in any order.
+        assert!(s.tool_click(false, false, Some([12, 70, 5]), blocks, PLAYER, look));
+        assert!(s.tool_click(true, false, Some([10, 71, 5]), blocks, PLAYER, look));
+    }
+
+    #[test]
+    fn an_area_is_picked_named_and_saved_as_a_file_that_loads_again() {
+        let blocks = FakeBlocks::default();
+        let mut s = Session::default();
+        let look = Look::default();
+        pick_build(&mut s, &blocks, &look);
+        s.aim(None, PLAYER);
+        let mut boxes = Vec::new();
+        s.boxes([0.0; 3], &look, &mut boxes);
+        let mins: Vec<_> = boxes.iter().map(|b| (b.min, b.max)).collect();
+        assert_eq!(
+            mins,
+            [
+                ([10, 70, 5], [13, 72, 6]),
+                ([12, 70, 5], [13, 71, 6]),
+                ([10, 71, 5], [11, 72, 6]),
+                ([100, 64, 200], [101, 65, 201]),
+            ]
+        );
+        s.act(Action::ToolKey(false), &blocks, Some(PLAYER), &look);
+        assert_eq!(s.take_requests(), [Request::AskName]);
+        s.named = Some(" My/castle. ".into());
+        ticks(&mut s, 1, &blocks, &look);
+        assert_eq!(s.tool(), Tool::None);
+        let requests = s.take_requests();
+        let [Request::Save(name, nbt)] = &requests[..] else {
+            panic!("{requests:?}");
+        };
+        assert_eq!(name, "My_castle");
+        let read = formats::read("x", nbt, stored_inflate).unwrap();
+        assert_eq!((read.name.as_str(), read.size), ("My_castle", [3, 2, 1]));
+        assert_eq!((read.block_count(), read.data_version), (2, 5000));
+        assert_eq!(
+            read.palette[read.at(0, 0, 0)].to_string(),
+            "minecraft:stone"
+        );
+        assert!(read.palette[read.at(1, 0, 0)].is_air());
+        assert_eq!(
+            read.palette[read.at(2, 1, 0)].to_string(),
+            "minecraft:oak_stairs[facing=north,half=top]"
+        );
+        s.saved("My_castle", Some("My_castle.litematic"));
+        s.saved("My_castle", None);
+        assert_eq!(
+            s.take_messages(),
+            [
+                "Schematics: Saved My_castle.litematic. Load it with Choose...",
+                "Schematics: Couldn't save My_castle."
+            ]
+        );
+    }
+
+    #[test]
+    fn a_big_area_is_read_over_ticks_and_what_cant_be_saved_says_why() {
+        let blocks = FakeBlocks::default();
+        let mut s = Session::default();
+        let look = Look::default();
+        for i in 0..40 {
+            blocks.set(i, 64, i % 7, &format!("minecraft:kind_{i}"));
+        }
+        let pick = |s: &mut Session, a, b| {
+            s.act(Action::Select, &blocks, Some(PLAYER), &look);
+            s.tool_click(false, false, Some(a), &blocks, PLAYER, &look);
+            s.tool_click(true, false, Some(b), &blocks, PLAYER, &look);
+        };
+        pick(&mut s, [0, 64, 0], [63, 95, 63]);
+        s.named = Some("big".into());
+        ticks(&mut s, 1, &blocks, &look);
+        assert_eq!(s.reader().unwrap().percent(), 50);
+        ticks(&mut s, 1, &blocks, &look);
+        let requests = s.take_requests();
+        let [Request::Save(_, nbt)] = &requests[..] else {
+            panic!("not saved");
+        };
+        let read = formats::read("x", nbt, stored_inflate).unwrap();
+        assert_eq!(read.block_count(), 40);
+        for i in 0..40 {
+            assert_eq!(
+                read.palette[read.at(i, 0, i % 7)].name,
+                format!("minecraft:kind_{i}")
+            );
+        }
+
+        pick(&mut s, [0, 0, 0], [200, 200, 200]);
+        s.act(Action::SaveArea, &blocks, Some(PLAYER), &look);
+        pick(&mut s, [500, 0, 0], [501, 0, 0]);
+        s.named = Some("air".into());
+        ticks(&mut s, 1, &blocks, &look);
+        pick(&mut s, [0, 64, 0], [63, 95, 63]);
+        s.named = Some("gone".into());
+        ticks(&mut s, 1, &blocks, &look);
+        s.left_world(&blocks);
+        s.act(Action::Select, &blocks, None, &look);
+        assert!(s.take_requests().is_empty());
+        assert_eq!(
+            s.take_messages(),
+            [
+                "Schematics: 201 x 201 x 201 is too big to save: 4194304 blocks at most.",
+                "Schematics: There are no blocks between the corners.",
+                "Schematics: Saving stopped: the area is out of sight.",
+                "Schematics: Join a world first.",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_mouse_moves_and_turns_the_schematic() {
+        let blocks = FakeBlocks::default();
+        let mut s = loaded(&blocks);
+        let look = Look::default();
+        assert!(!s.tool_click(true, false, None, &blocks, PLAYER, &look));
+        s.act(Action::ToolKey(false), &blocks, Some(PLAYER), &look);
+        assert_eq!(s.tool(), Tool::Move);
+        let at = |s: &Session| s.loaded().unwrap().placement.min();
+        // Yaw 0 faces south (+z).
+        s.tool_click(true, false, None, &blocks, PLAYER, &look);
+        assert_eq!(at(&s), [100, 64, 201]);
+        s.tool_click(false, false, None, &blocks, PLAYER, &look);
+        assert_eq!(at(&s), [100, 64, 200]);
+        let down = Player {
+            pitch: 80.0,
+            ..PLAYER
+        };
+        s.tool_click(false, false, None, &blocks, down, &look);
+        assert_eq!(at(&s), [100, 65, 200]);
+        s.tool_click(true, false, None, &blocks, down, &look);
+        assert_eq!(at(&s), [100, 64, 200]);
+        s.tool_click(false, true, None, &blocks, PLAYER, &look);
+        assert_eq!(s.loaded().unwrap().placement.turns(), 3);
+        s.tool_click(true, true, None, &blocks, PLAYER, &look);
+        assert_eq!(s.loaded().unwrap().placement.turns(), 0);
+        s.act(Action::Unload, &blocks, Some(PLAYER), &look);
+        assert_eq!(s.tool(), Tool::None);
+        // With nothing loaded, or sneaking, the key selects; again puts it away.
+        s.act(Action::ToolKey(false), &blocks, Some(PLAYER), &look);
+        assert_eq!(s.tool(), Tool::Select);
+        s.act(Action::ToolKey(false), &blocks, Some(PLAYER), &look);
+        assert_eq!(s.tool(), Tool::None);
     }
 
     #[test]

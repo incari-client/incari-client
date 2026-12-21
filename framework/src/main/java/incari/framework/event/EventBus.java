@@ -180,6 +180,25 @@ public final class EventBus {
         }
     }
 
+    /**
+     * Fires {@link Events#TOOL_CLICK}, up to the first listener that takes the press.
+     *
+     * @return whether one did
+     */
+    public boolean fireToolClick(int button) {
+        Object[] list = lists[Events.TOOL_CLICK.index];
+        for (int i = 0; i < list.length; i += 2) {
+            try {
+                if (((ToolClickListener) list[i + 1]).onToolClick(button)) {
+                    return true;
+                }
+            } catch (RuntimeException e) {
+                failures.failed(list[i], Events.TOOL_CLICK, e);
+            }
+        }
+        return false;
+    }
+
     /** Fires {@link Events#ATTACK}. */
     public void fireAttack(double reach) {
         Object[] list = lists[Events.ATTACK.index];

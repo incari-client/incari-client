@@ -6,12 +6,14 @@
 pub mod data;
 pub mod formats;
 pub mod hud;
+pub mod litematic_writer;
 pub mod materials;
 pub mod nbt;
 pub mod packed;
 pub mod placement;
 pub mod session;
 pub mod spec;
+pub mod tool;
 pub mod verifier;
 
 /// The module's id, as the Java one.
@@ -56,6 +58,10 @@ pub trait Blocks {
     fn block(&self, state: u32) -> u32;
     /// The id of the item that places `state` (`minecraft:torch` for a wall torch); empty for none.
     fn item_id(&self, state: u32) -> String;
+    /// `state` as the game writes it, `minecraft:oak_stairs[facing=north]`. Once per kind of state.
+    fn text(&self, state: u32) -> String;
+    /// The data version of the game running.
+    fn data_version(&self) -> i32;
 }
 
 /// `floor` of a coordinate, as the game's block positions.
@@ -154,6 +160,14 @@ pub mod fake {
 
         fn is_air(&self, state: u32) -> bool {
             state == 0
+        }
+
+        fn text(&self, state: u32) -> String {
+            FakeBlocks::text(self, state)
+        }
+
+        fn data_version(&self) -> i32 {
+            5000
         }
 
         fn block(&self, state: u32) -> u32 {

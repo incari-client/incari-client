@@ -58,6 +58,11 @@ public final class PackedArray {
         return bits;
     }
 
+    /** The {@code index}th long the entries are packed in, for a file. */
+    long word(int index) {
+        return data[index];
+    }
+
     /** Entry {@code index}. Hot path: no allocation, no bounds check past the array's own. */
     public int get(int index) {
         long bit = (long) index * bits;

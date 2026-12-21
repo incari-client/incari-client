@@ -24,6 +24,9 @@ rewrite anyway: mixins become patches, malilib duplicates `framework`, the rende
   `GpuDevice`. Hooks are patches, per AGENTS.md.
 - **First version:** load, place, move, rotate, mirror, ghost render, material list, highlight
   missing and wrong blocks. Not in scope: easy-place, schematic editing and saving, area tools.
+- **Added 2026-12-21:** picking an area and saving it as a one-region `.litematic`, and moving a
+  schematic with the mouse. The tool is a mode, not an item: it works in survival and on any
+  server, and its clicks are taken before the game hears them (`Events.TOOL_CLICK`).
 
 ## `.litematic` format
 
@@ -38,6 +41,8 @@ Gzipped NBT. Enough to implement without reading Litematica:
 - `BlockStates`: palette indices, `max(2, ceil(log2(paletteSize)))` bits each, packed tightly so
   an entry can span two longs (unlike vanilla's padded chunks). Index order is
   `y * sizeX * sizeZ + z * sizeX + x` over absolute sizes.
+- Written files: `Version` 6 (`SubVersion` 1), palette entry 0 air, empty lists for entities, block
+  entities and ticks.
 - Upgrade block states older than the target's `MinecraftDataVersion` with the game's DataFixer.
 
 Check each point against real files before relying on it.

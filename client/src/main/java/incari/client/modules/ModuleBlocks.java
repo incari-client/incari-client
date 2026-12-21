@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -200,5 +201,15 @@ final class ModuleBlocks implements Blocks {
     @Override
     public String name(int state) {
         return state < 0 ? "" : of(state).getBlock().getName().getString();
+    }
+
+    @Override
+    public String text(int state) {
+        return BlockStateParser.serialize(of(Math.max(state, AIR)));
+    }
+
+    @Override
+    public int dataVersion() {
+        return SharedConstants.getCurrentVersion().dataVersion().version();
     }
 }

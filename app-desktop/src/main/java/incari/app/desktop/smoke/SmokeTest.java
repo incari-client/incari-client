@@ -4515,10 +4515,120 @@ public final class SmokeTest {
         serverCommands("execute as @p at @s run setblock ~-3 ~ ~-14 minecraft:gold_block");
         sleep(Duration.ofSeconds(1));
         screenshot("visual-schematics-built");
+        schematicToolSteps(schematics, folder);
         onGameThread(() -> {
             schematics.setEnabled(false);
             return null;
         });
+    }
+
+    /**
+     * Schematics' tool: the igloo just built, its corners picked with real clicks (which mustn't break
+     * them), saved, loaded again and turned and pushed with the mouse. The player stands 3 east and 14
+     * south of its lowest corner.
+     */
+    private void schematicToolSteps(incari.framework.Module schematics, Path folder) throws Exception {
+        Path file = folder.resolve("My build.litematic");
+        Files.deleteIfExists(file);
+        onGameThread(() -> {
+            ((incari.framework.setting.ActionSetting) java.util.Objects.requireNonNull(
+                            schematics.settings().get("unload")))
+                    .run();
+            ((incari.framework.setting.ActionSetting) java.util.Objects.requireNonNull(
+                            schematics.settings().get("select")))
+                    .run();
+            return null;
+        });
+        // Two gold blocks around the igloo, in sight past its corners. "Anchored eyes": aimed from there.
+        serverCommands(
+                "gamemode creative @p",
+                "execute as @p at @s run setblock ~-4 ~ ~-6 minecraft:gold_block",
+                "execute as @p at @s run setblock ~4 ~6 ~-15 minecraft:gold_block",
+                "execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing ~-4 ~0.5 ~-6");
+        sleep(Duration.ofMillis(800));
+        net.minecraft.core.BlockPos feet = onGameThread(
+                () -> java.util.Objects.requireNonNull(minecraft.player).blockPosition());
+        net.minecraft.core.BlockPos first = onGameThread(this::lookedAt);
+        clickMouse(1);
+        serverCommands("execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing ~4 ~6.5 ~-15");
+        sleep(Duration.ofMillis(800));
+        net.minecraft.core.BlockPos second = onGameThread(this::lookedAt);
+        clickMouse(3);
+        sleep(Duration.ofMillis(400));
+        screenshot("visual-schematics-tool-select");
+        report.check(
+                "the gold blocks are in view",
+                first.equals(feet.offset(-4, 0, -6)) && second.equals(feet.offset(4, 6, -15)),
+                first.subtract(feet) + " and " + second.subtract(feet));
+        report.check(
+                "the tool's clicks break nothing",
+                onGameThread(() -> {
+                    var level = java.util.Objects.requireNonNull(minecraft.level);
+                    return level.getBlockState(first).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)
+                            && level.getBlockState(second).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK);
+                }),
+                "");
+        injector().key(5, 'b', true);
+        injector().key(5, 'b', false);
+        boolean asked = waitUntil(
+                Duration.ofSeconds(5),
+                () -> onGameThread(() -> minecraft.gui.screen() instanceof incari.client.modules.TextEntryScreen));
+        report.check("the tool's key asks for the file's name", asked, stateDescription());
+        screenshot("visual-schematics-tool-name");
+        clickNested("Done");
+        report.check(
+                "the picked area is saved as a file",
+                waitUntil(Duration.ofSeconds(8), () -> file.toFile().length() > 200),
+                file.toFile().length() + " bytes");
+
+        serverCommands("execute as @p at @s run tp @s ~ ~ ~ 180 10");
+        sleep(Duration.ofMillis(500));
+        onGameThread(() -> {
+            ((incari.framework.setting.ActionSetting) java.util.Objects.requireNonNull(
+                            schematics.settings().get("choose")))
+                    .run();
+            return null;
+        });
+        sleep(Duration.ofMillis(500));
+        clickNested("Load"); // the newest: the one just saved
+        waitUntil(Duration.ofSeconds(5), () -> onGameThread(() -> minecraft.gui.screen() == null));
+        injector().key(5, 'b', true);
+        injector().key(5, 'b', false);
+        sleep(Duration.ofMillis(200));
+        injector().key(225, 0x400000E1, true); // left shift: sneak
+        sleep(Duration.ofMillis(200));
+        clickMouse(3);
+        injector().key(225, 0x400000E1, false);
+        sleep(Duration.ofMillis(200));
+        for (int i = 0; i < 6; i++) {
+            clickMouse(3);
+        }
+        boolean drawn =
+                waitUntil(Duration.ofSeconds(5), () -> onGameThread(incari.client.modules.ModuleGhosts::quads) > 200);
+        report.check(
+                "the saved file loads and draws as ghosts",
+                drawn,
+                onGameThread(incari.client.modules.ModuleGhosts::quads) + " quads");
+        sleep(Duration.ofMillis(500));
+        screenshot("visual-schematics-tool-move");
+        injector().key(5, 'b', true);
+        injector().key(5, 'b', false);
+        sleep(Duration.ofMillis(200));
+    }
+
+    private void clickMouse(int button) throws Exception {
+        injector().mouseButton(button, true);
+        sleep(Duration.ofMillis(60));
+        injector().mouseButton(button, false);
+        sleep(Duration.ofMillis(120));
+    }
+
+    /** The block the player looks at, well past their reach. */
+    private net.minecraft.core.BlockPos lookedAt() {
+        var player = java.util.Objects.requireNonNull(minecraft.player);
+        return player.pick(96, 1.0F, false) instanceof net.minecraft.world.phys.BlockHitResult hit
+                ? hit.getBlockPos().immutable()
+                : net.minecraft.core.BlockPos.ZERO;
     }
 
     /**

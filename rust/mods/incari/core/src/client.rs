@@ -275,13 +275,28 @@ impl Client {
         // Action settings pressed in a module's page: what each opens.
         for (module, setting) in std::mem::take(&mut self.modules.actions) {
             let screen = crate::screens::waypoint_list::for_action(module, setting)
-                .or_else(|| crate::screens::file_chooser::for_action(module, setting));
+                .or_else(|| crate::screens::file_chooser::for_action(module, setting))
+                .or_else(|| crate::screens::text_entry::for_action(module, setting));
             if let Some(screen) = screen {
                 self.ui.reset();
                 self.hold(host, true);
                 self.stack.push(screen);
             } else {
-                crate::schematic::session::button(module, setting);
+                use crate::schematic::session;
+                if session::button(module, setting)
+                    && self.in_world
+                    && session::opens_world(setting)
+                {
+                    // The tool's in the world: the module on, and the menu gone.
+                    self.modules.set_enabled(module, true);
+                    let paused = self.root.as_ref().is_some_and(|r| r.0 == Root::Pause);
+                    let go = if paused {
+                        Go::Game("resume")
+                    } else {
+                        Go::CloseAll
+                    };
+                    self.navigate(go, host, measure, size, scale);
+                }
             }
         }
         self.draw_recording(host, measure, scale);

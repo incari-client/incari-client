@@ -44,7 +44,13 @@ public final class FakeBlocks implements Blocks {
         return id;
     }
 
+    @Override
+    public int dataVersion() {
+        return 5000;
+    }
+
     /** {@code state}'s text. */
+    @Override
     public String text(int state) {
         return state < 0 ? "unknown" : states.get(state);
     }

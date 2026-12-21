@@ -17,6 +17,7 @@ pub mod profiles;
 pub mod recorder;
 pub mod release_notes;
 pub mod screenshots;
+pub mod text_entry;
 pub mod title;
 pub mod wardrobe;
 pub mod waypoint_edit;

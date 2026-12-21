@@ -16,7 +16,7 @@ index 7784d29472162e701115953dcd292f62d6661c59..a5f7677e0cc78f0610e2aaec9b5ffa80
 +        // Incari end
          if (this.detached) {
 diff --git a/src/main/java/net/minecraft/client/MouseHandler.java b/src/main/java/net/minecraft/client/MouseHandler.java
-index 3c2c6be35cae7f708a8d1805f8e00f02f474aeec..c1f6d84cdff0eef01d8d478c9d3a7352a55895bd 100644
+index 08de02dd8859b50147234fdbda9dfe8c638954d1..1f99ca2d592afdba371d11364369f87f6218707d 100644
 --- a/src/main/java/net/minecraft/client/MouseHandler.java
 +++ b/src/main/java/net/minecraft/client/MouseHandler.java
 @@ -370,2 +370,5 @@

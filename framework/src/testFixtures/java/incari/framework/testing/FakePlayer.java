@@ -23,6 +23,7 @@ public final class FakePlayer implements PlayerView {
     private double y = 64;
     private double z;
     private float heading;
+    private float pitch;
     private String dimension = OVERWORLD;
     private boolean dead;
     private String biome = "Plains";
@@ -39,6 +40,12 @@ public final class FakePlayer implements PlayerView {
     /** Turns them to face {@code heading}, degrees clockwise from north. */
     public FakePlayer facing(float heading) {
         this.heading = heading;
+        return this;
+    }
+
+    /** Turns their head {@code pitch} degrees down. */
+    public FakePlayer looking(float pitch) {
+        this.pitch = pitch;
         return this;
     }
 
@@ -139,6 +146,11 @@ public final class FakePlayer implements PlayerView {
     @Override
     public float heading() {
         return heading;
+    }
+
+    @Override
+    public float pitch() {
+        return pitch;
     }
 
     @Override

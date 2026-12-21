@@ -1,10 +1,12 @@
-//! The module's HUD elements (StatusPanel, MaterialPanel): **Schematic**, the loaded schematic, how
+//! The module's HUD elements (StatusPanel, ToolPanel, MaterialPanel): **Schematic tool**, what the
+//! mouse does while the tool is out; **Schematic**, the loaded schematic, how
 //! far it's built and how it's placed in a few lines; **Material list**, the items still needed,
 //! most first, each with its icon and how many, green when the player carries enough, amber when
 //! not. Their lines are made again only when the session says something changed
 //! (`hud_revision`), not each frame. Both show a sample in the HUD editor with nothing loaded.
 use super::Mirror;
 use super::session::{Layers, Look, Session};
+use super::tool::Tool;
 use crate::hud::{HudCanvas, LINE, PAD_X, PAD_Y};
 use crate::lang;
 use crate::theme::Tone;
@@ -43,6 +45,7 @@ struct Row {
 
 thread_local! {
     static STATUS: RefCell<Cache> = RefCell::new(Cache::default());
+    static TOOL: RefCell<Cache> = RefCell::new(Cache::default());
     static MATERIALS: RefCell<Cache> = RefCell::new(Cache::default());
 }
 
@@ -53,9 +56,92 @@ fn fit(canvas: &HudCanvas, text: &str, width: f32) -> String {
 
 /// The **Schematic** element: its size, None to hide it.
 pub fn status(canvas: &mut HudCanvas, s: &Session, look: &Look) -> Option<[f32; 2]> {
-    STATUS.with(|cell| {
+    let editing = canvas.editing && !s.is_loaded();
+    lines(canvas, s, look, editing, &STATUS, status_lines)
+}
+
+/// The **Schematic tool** element: its size, None to hide it.
+pub fn tool(canvas: &mut HudCanvas, s: &Session, look: &Look) -> Option<[f32; 2]> {
+    let editing = canvas.editing && s.tool() == Tool::None && s.reader().is_none();
+    lines(canvas, s, look, editing, &TOOL, tool_lines)
+}
+
+fn tool_lines(canvas: &HudCanvas, s: &Session, look: &Look, editing: bool) -> Vec<(String, Tone)> {
+    let bound = look.tool_key.is_bound();
+    let label = look.tool_key.label();
+    // What the key does now; with none bound, where the buttons are.
+    let key = |does: &str| {
+        if bound {
+            (lang::format(does, &[&label]), Tone::Text)
+        } else {
+            (lang::tr("Finish in the settings").to_string(), Tone::Text)
+        }
+    };
+    let text = |line: &str| (lang::tr(line).to_string(), Tone::Text);
+    let mut lines = match s.tool() {
+        Tool::Move => vec![
+            (lang::tr("Move and turn").to_string(), Tone::Accent),
+            text("Right click: push"),         // lang
+            text("Left click: pull"),          // lang
+            text("Sneak + right: turn right"), // lang
+            text("Sneak + left: turn left"),   // lang
+            key("%s: done"),                   // lang
+        ],
+        Tool::None if !editing => Vec::new(),
+        Tool::Select | Tool::None => {
+            let area = s.selection();
+            let corner = |line: &str, i: usize| {
+                let tone = if area.corners[i].is_some() {
+                    Tone::Positive
+                } else {
+                    Tone::Text
+                };
+                (lang::tr(line).to_string(), tone)
+            };
+            let mut lines = vec![
+                (lang::tr("Select an area").to_string(), Tone::Accent),
+                corner("Left click: first corner", 0),   // lang
+                corner("Right click: second corner", 1), // lang
+            ];
+            if area.bounds().is_some() {
+                let tone = if area.fits() {
+                    Tone::Text
+                } else {
+                    Tone::Warning
+                };
+                lines.push((area.size_text(), tone));
+                lines.push(key("%s: save")); // lang
+                if bound {
+                    lines.push((lang::format("Sneak + %s: cancel", &[&label]), Tone::Muted));
+                }
+            } else {
+                lines.push((lang::tr("At the sky: your feet").to_string(), Tone::Muted));
+                lines.push(key("%s: cancel")); // lang
+            }
+            lines
+        }
+    };
+    if let Some(reader) = s.reader() {
+        let percent = format!("{}%", reader.percent());
+        lines.push((lang::format("Saving: %s", &[&percent]), Tone::Accent));
+    }
+    for (line, _) in &mut lines {
+        *line = fit(canvas, line, STATUS_WIDTH);
+    }
+    lines
+}
+
+/// Draws an element's lines, `make`'s, made again only when something they say changed.
+fn lines(
+    canvas: &mut HudCanvas,
+    s: &Session,
+    look: &Look,
+    editing: bool,
+    cache: &'static std::thread::LocalKey<RefCell<Cache>>,
+    make: fn(&HudCanvas, &Session, &Look, bool) -> Vec<(String, Tone)>,
+) -> Option<[f32; 2]> {
+    cache.with(|cell| {
         let mut c = cell.borrow_mut();
-        let editing = canvas.editing && !s.is_loaded();
         let key = (
             s.hud_revision,
             lang::generation(),
@@ -66,7 +152,7 @@ pub fn status(canvas: &mut HudCanvas, s: &Session, look: &Look) -> Option<[f32; 
         );
         if c.made != Some(key) {
             c.made = Some(key);
-            c.status = status_lines(canvas, s, look, editing);
+            c.status = make(canvas, s, look, editing);
         }
         if c.status.is_empty() {
             return None;

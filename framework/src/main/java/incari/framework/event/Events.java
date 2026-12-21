@@ -100,7 +100,14 @@ public final class Events {
      */
     public static final Channel<SlotSweepListener> SLOT_SWEEP = new Channel<>(16, "slot-sweep");
 
-    static final int COUNT = 17;
+    /**
+     * When a mouse button goes down over the game with no screen open, before anything else hears of
+     * it: a listener may take the press (Schematics' tool), and then neither the game nor {@link
+     * #CLICK} gets it. Game thread, as the press arrives.
+     */
+    public static final Channel<ToolClickListener> TOOL_CLICK = new Channel<>(17, "tool-click");
+
+    static final int COUNT = 18;
 
     private Events() {}
 }

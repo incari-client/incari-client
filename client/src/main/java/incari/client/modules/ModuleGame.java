@@ -1,5 +1,6 @@
 package incari.client.modules;
 
+import com.mojang.logging.LogUtils;
 import incari.client.platform.ClientPlatform;
 import incari.client.singleplayer.WorkerWorlds;
 import incari.client.ui.SmoothFont;
@@ -18,7 +19,12 @@ import incari.framework.game.PlayerView;
 import incari.framework.game.ThemeColors;
 import incari.framework.game.UiFont;
 import incari.framework.game.Weather;
+import incari.framework.setting.Key;
 import incari.framework.waypoint.Waypoint;
+import incari.platform.api.PlatformShell;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -61,7 +67,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * The game as modules see it ({@link Game}, ADR 0050): the local player's place, equipment and
@@ -71,6 +80,8 @@ import org.jspecify.annotations.Nullable;
  * allocates once an effect's name is known.
  */
 final class ModuleGame implements Game {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Longest-lasting first, as the game's HUD orders them. */
     private static final Comparator<MobEffectInstance> ORDER = Collections.reverseOrder();
@@ -450,6 +461,57 @@ final class ModuleGame implements Game {
     }
 
     @Override
+    public @Nullable String saveFile(String folder, String fileName, byte[] bytes) {
+        Path directory = Minecraft.getInstance().gameDirectory.toPath().resolve(folder);
+        int dot = fileName.lastIndexOf('.');
+        String base = dot < 0 ? fileName : fileName.substring(0, dot);
+        String extension = dot < 0 ? "" : fileName.substring(dot);
+        String name = fileName;
+        try {
+            Files.createDirectories(directory);
+            for (int n = 2; Files.exists(directory.resolve(name)); n++) {
+                name = base + " (" + n + ")" + extension;
+            }
+            Files.write(directory.resolve(name), bytes);
+        } catch (IOException | InvalidPathException e) {
+            LOGGER.warn("Couldn't save {} in {}: {}", name, directory, e.toString());
+            return null;
+        }
+        PlatformShell shell = ClientPlatform.get().shell();
+        if (!shell.showsFolders()) {
+            shell.download(name, bytes);
+        }
+        return name;
+    }
+
+    @Override
+    public void closeScreen() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            minecraft.gui.setScreen(null);
+        }
+    }
+
+    @Override
+    public boolean lookingAt(int range, int[] block) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null
+                || !(player.pick(range, 1.0F, false) instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) {
+            return false;
+        }
+        block[0] = hit.getBlockPos().getX();
+        block[1] = hit.getBlockPos().getY();
+        block[2] = hit.getBlockPos().getZ();
+        return true;
+    }
+
+    @Override
+    public String keyName(Key key) {
+        return GameKeys.toGame(key).getDisplayName().getString();
+    }
+
+    @Override
     public void openScreenshots() {
         ModuleScreenshots.openGallery(Minecraft.getInstance().gui.screen());
     }
@@ -594,6 +656,7 @@ final class ModuleGame implements Game {
         private double y;
         private double z;
         private float heading;
+        private float pitch;
         private @Nullable ResourceKey<Level> dimensionKey;
         private String dimension = PlayerView.OVERWORLD;
         private boolean dead;
@@ -646,6 +709,7 @@ final class ModuleGame implements Game {
             z = Mth.lerp(partial, player.zo, player.getZ());
             // The game's yaw is 0 facing south (+z), growing toward the west; a bearing is from north, toward the east.
             heading = Mth.positiveModulo(player.getViewYRot(partial) + 180.0F, 360.0F);
+            pitch = player.getViewXRot(partial);
             ResourceKey<Level> key = player.level().dimension();
             if (key != dimensionKey) {
                 dimensionKey = key;
@@ -740,6 +804,11 @@ final class ModuleGame implements Game {
         @Override
         public float heading() {
             return heading;
+        }
+
+        @Override
+        public float pitch() {
+            return pitch;
         }
 
         @Override

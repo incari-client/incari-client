@@ -314,8 +314,7 @@ impl Reader<'_> {
     }
 }
 
-/// Writes NBT, for the tests' fixture files.
-#[cfg(test)]
+/// Writes NBT.
 pub mod write {
     use super::{Compound, Tag};
 
@@ -389,6 +388,7 @@ pub mod write {
     }
 
     /// `data` gzipped with stored (uncompressed) deflate blocks: enough for `stored_inflate`.
+    #[cfg(test)]
     pub fn gzip(data: &[u8]) -> Vec<u8> {
         // FNAME set, to test the header's skipping.
         let mut out = vec![0x1F, 0x8B, 8, 8, 0, 0, 0, 0, 0, 255];
@@ -411,6 +411,7 @@ pub mod write {
     }
 
     /// Raw deflate of stored blocks only: what `gzip` writes.
+    #[cfg(test)]
     pub fn stored_inflate(data: &[u8], limit: usize) -> Option<Vec<u8>> {
         let mut out = Vec::new();
         let mut at = 0;
