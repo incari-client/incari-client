@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "Het replaybestand kan niet worden geschreven.",
   "The world couldn't be recorded.": "De wereld kon niet worden opgenomen.",
   "Old replays deleted": "Oude replays verwijderd",
-  "%s deleted to stay under %s MB": "%s verwijderd om onder %s MB te blijven"
+  "%s deleted to stay under %s MB": "%s verwijderd om onder %s MB te blijven",
+  "Import World": "Wereld importeren",
+  "Export": "Exporteren",
+  "Add a world from a .zip file.": "Voegt een wereld toe uit een .zip-bestand.",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "Slaat deze wereld op als .zip-bestand, om te bewaren, te delen of elders te importeren.",
+  "Exporting World": "Wereld exporteren",
+  "World exported": "Wereld geëxporteerd",
+  "Couldn't export the world": "Kon de wereld niet exporteren",
+  "Choose a world's .zip, or drop it here.": "Kies de .zip van een wereld of sleep hem hierheen.",
+  "Importing...": "Importeren...",
+  "Couldn't find a world in that file.": "Geen wereld gevonden in dat bestand.",
+  "Any Java Edition world works, zipped.": "Elke gezipte Java Edition-wereld werkt.",
+  "It's added as a new world.": "Hij wordt als nieuwe wereld toegevoegd.",
+  "Your other worlds don't change.": "Je andere werelden veranderen niet.",
+  "Open Saves Folder": "Opslagmap openen",
+  "Choose File": "Bestand kiezen"
 }

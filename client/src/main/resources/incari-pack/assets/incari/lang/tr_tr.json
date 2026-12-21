@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "Tekrar dosyası yazılamıyor.",
   "The world couldn't be recorded.": "Dünya kaydedilemedi.",
   "Old replays deleted": "Eski tekrarlar silindi",
-  "%s deleted to stay under %s MB": "%2$s MB altında kalmak için %1$s silindi"
+  "%s deleted to stay under %s MB": "%2$s MB altında kalmak için %1$s silindi",
+  "Import World": "Dünya içe aktar",
+  "Export": "Dışa aktar",
+  "Add a world from a .zip file.": ".zip dosyasından bir dünya ekler.",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "Bu dünyayı saklamak, paylaşmak veya başka yerde içe aktarmak için .zip dosyası olarak kaydeder.",
+  "Exporting World": "Dünya dışa aktarılıyor",
+  "World exported": "Dünya dışa aktarıldı",
+  "Couldn't export the world": "Dünya dışa aktarılamadı",
+  "Choose a world's .zip, or drop it here.": "Bir dünyanın .zip dosyasını seç veya buraya bırak.",
+  "Importing...": "İçe aktarılıyor...",
+  "Couldn't find a world in that file.": "O dosyada dünya bulunamadı.",
+  "Any Java Edition world works, zipped.": "Her Java Edition dünyasının .zip'i olur.",
+  "It's added as a new world.": "Yeni bir dünya olarak eklenir.",
+  "Your other worlds don't change.": "Diğer dünyaların değişmez.",
+  "Open Saves Folder": "Kayıt klasörünü aç",
+  "Choose File": "Dosya seç"
 }

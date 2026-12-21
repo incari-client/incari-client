@@ -1,8 +1,8 @@
 # ADR 0038, ADR 0039: singleplayer, its server in a worker (or on the page with
 # -Pbrowser.query=name=Player&singleplayer=page). Creates a world with the defaults, plays in it,
 # turns Allow Commands on in World Options and runs a command, saves and quits; checks that every saved chunk inflates with the browser's own DecompressionStream; plays the world again;
-# downloads it through Edit World's folder button, drops the download on the world list (a second
-# copy is imported), and opens Delete. No server needed. Positions are for the 1280x577 viewport.
+# downloads it with the world list's Export, picks the download with Import World (a second copy is
+# imported), and opens Delete. No server needed. Positions are for the 1280x577 viewport.
 #
 #   ./gradlew :app-web:browserCheck -Pbrowser.gpu=gl -Pbrowser.seconds=400 -Pbrowser.steps=@browser-checks/singleplayer.steps
 
@@ -63,21 +63,17 @@ click:0.5,0.643
 wait:.*Saving chunks for level 'ServerLevel\[New World\]'/minecraft:the_nether.*
 sleep:4000
 
-# --- Edit World, Open World Folder: the page downloads the world as a zip ---
+# --- Export: the page downloads the world as a zip ---
 click:0.5,0.449
 sleep:3000
 click:0.5,0.235
 sleep:500
-click:0.313,0.937
-sleep:2000
-click:0.5,0.436
+click:0.377,0.937
 download:New World\.zip
-sleep:1000
-key:Escape
 sleep:2000
 
-# --- The zip dropped on the world list comes in as a second world ---
-drop:0.5,0.5,build/browser-checks/downloads/New World.zip
+# --- Import World opens the file picker; the zip picked there comes in as a second world ---
+choose:0.702,0.854,build/browser-checks/downloads/New World.zip
 waitfor:window.incariStorage.list('/incari/game/saves/New World (1)').then(l => l.includes('/incari/game/saves/New World (1)/level.dat'))
 sleep:1000
 shot:build/browser-checks/singleplayer-imported.png
@@ -85,6 +81,6 @@ shot:build/browser-checks/singleplayer-imported.png
 # --- Delete asks first ---
 click:0.5,0.235
 sleep:500
-click:0.437,0.937
+click:0.498,0.937
 sleep:2000
 shot:build/browser-checks/singleplayer-delete.png

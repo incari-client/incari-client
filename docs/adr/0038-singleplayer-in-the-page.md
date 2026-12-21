@@ -43,6 +43,8 @@ ADR 0039 moves the server into a worker.
   World Folder, Open Backups Folder. Pack folders keep the file picker.
 - **Drop a world on the world list to import it** (`WorldImport`): a zip or folder with a
   `level.dat` becomes a new world, never overwriting one. Entries pointing outside are refused.
+- **Buttons for both (2026-12):** Import World and Export on the world list (`WorldButtons`), and
+  Import World on Create New World while there are no worlds, since the game skips an empty list.
 - **Open to LAN fails cleanly:** `PlatformNetwork.canAcceptConnections` is false, and the game's own
   "couldn't host" path shows. Sharing through a relay came later (ADR 0062).
 

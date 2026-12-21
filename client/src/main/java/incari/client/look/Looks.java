@@ -7,12 +7,15 @@ import incari.client.net.WispServers;
 import incari.client.relay.RelayScreen;
 import incari.client.ui.Look;
 import incari.client.ui.ScreenEdits;
+import incari.client.world.WorldButtons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DirectJoinServerScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.ManageServerScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 
 /** Puts the client's look on: the skin ({@link Look}) and the edits to the game's screens. */
 public final class Looks {
@@ -30,6 +33,8 @@ public final class Looks {
         Look.start(minecraft);
         ScreenEdits.edit(PauseScreen.class, PauseLook::edit);
         ScreenEdits.edit(JoinMultiplayerScreen.class, RelayScreen::fitRow);
+        ScreenEdits.edit(SelectWorldScreen.class, WorldButtons::editList);
+        ScreenEdits.edit(CreateWorldScreen.class, WorldButtons::editCreate);
         ScreenEdits.edit(ManageServerScreen.class, WispServers::editServerScreen);
         ScreenEdits.edit(DirectJoinServerScreen.class, DirectJoinVia::edit);
         ScreenEdits.edit(DisconnectedScreen.class, Reconnect::edit);

@@ -8,8 +8,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -23,9 +25,9 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
- * Worlds dropped on the world list come into the saves folder. On the desktop a player copies a
+ * Worlds dropped on the world list, or picked on {@link WorldImportScreen}, come into the saves folder. On the desktop a player copies a
  * world's folder into {@code saves/}; a page has no folder to copy into, so a world arrives as a
- * zip (what Edit World's folder button downloads, a backup, or any zip of a world folder) or as a
+ * zip ({@link WorldExport}'s, a backup, or any zip of a world folder) or as a
  * folder dropped on the window. Each becomes a new world under a name of its own, never over an
  * existing one.
  */
@@ -39,44 +41,62 @@ public final class WorldImport {
     private WorldImport() {}
 
     /**
+     * What an import brought in.
+     *
+     * @param worlds the new worlds' folder names
+     * @param failed how many files held no world, or couldn't be read
+     */
+    record Result(List<String> worlds, int failed) {}
+
+    /**
      * Hook ({@code SelectWorldScreen.onFilesDrop}): imports the dropped worlds on the background
      * pool, then refreshes the list and says what came in.
      */
     public static void dropped(Minecraft minecraft, @Nullable WorldSelectionList list, List<Path> files) {
+        importAll(minecraft, files, result -> {
+            if (list != null) {
+                list.reloadWorldList();
+            }
+            toast(minecraft, result);
+        });
+    }
+
+    /** Imports {@code files} on the background pool, then hands {@code done} the result on the game's thread. */
+    static void importAll(Minecraft minecraft, List<Path> files, Consumer<Result> done) {
         Path saves = minecraft.getLevelSource().getBaseDir();
         Util.backgroundExecutor().execute(() -> {
-            List<String> imported = new ArrayList<>();
+            List<String> worlds = new ArrayList<>();
             int failed = 0;
             for (Path file : files) {
+                String name = null;
                 try {
-                    String name = importOne(file, saves);
-                    if (name != null) {
-                        imported.add(name);
-                    } else {
-                        failed++;
-                    }
-                } catch (IOException | UncheckedIOException | IllegalArgumentException e) {
+                    name = importOne(file, saves);
+                } catch (IOException | RuntimeException e) {
                     LOGGER.warn("Couldn't import a world from {}", file, e);
+                }
+                if (name != null) {
+                    worlds.add(name);
+                } else {
                     failed++;
                 }
             }
-            int notWorlds = failed;
-            minecraft.execute(() -> {
-                if (list != null) {
-                    list.reloadWorldList();
-                }
-                if (!imported.isEmpty()) {
-                    SystemToast.addOrUpdate(
-                            minecraft.gui.toastManager(),
-                            TOAST,
-                            Component.literal(Lang.tr("World imported")),
-                            Component.literal(String.join(", ", imported)));
-                }
-                if (notWorlds > 0) {
-                    SystemToast.onFileDropFailure(minecraft, notWorlds);
-                }
-            });
+            Result result = new Result(List.copyOf(worlds), failed);
+            minecraft.execute(() -> done.accept(result));
         });
+    }
+
+    /** Says which worlds came in, and how many files didn't. */
+    static void toast(Minecraft minecraft, Result result) {
+        if (!result.worlds().isEmpty()) {
+            SystemToast.addOrUpdate(
+                    minecraft.gui.toastManager(),
+                    TOAST,
+                    Component.literal(Lang.tr("World imported")),
+                    Component.literal(String.join(", ", result.worlds())));
+        }
+        if (result.failed() > 0) {
+            SystemToast.onFileDropFailure(minecraft, result.failed());
+        }
     }
 
     /** Imports one dropped file; the new world's folder name, or null if it held no world. */
@@ -89,7 +109,7 @@ public final class WorldImport {
             Path target = newWorldFolder(
                     saves,
                     root.getFileName() == null ? "World" : root.getFileName().toString());
-            copyFolder(root, target);
+            fill(target, () -> copyFolder(root, target));
             return target.getFileName().toString();
         }
         String fileName = file.getFileName() == null ? "" : file.getFileName().toString();
@@ -104,8 +124,36 @@ public final class WorldImport {
                 ? fileName.substring(0, fileName.length() - ".zip".length())
                 : prefix.substring(prefix.lastIndexOf('/', prefix.length() - 2) + 1, prefix.length() - 1);
         Path target = newWorldFolder(saves, baseName);
-        extract(file, prefix, target);
+        fill(target, () -> extract(file, prefix, target));
         return target.getFileName().toString();
+    }
+
+    private interface Copy {
+        void run() throws IOException;
+    }
+
+    /** Runs {@code copy} into the new folder {@code target}, which goes again if it fails: no half worlds. */
+    private static void fill(Path target, Copy copy) throws IOException {
+        boolean whole = false;
+        try {
+            copy.run();
+            whole = true;
+        } finally {
+            if (!whole) {
+                deleteFolder(target);
+            }
+        }
+    }
+
+    /** Best effort: the failure that led here is the one to report. */
+    private static void deleteFolder(Path folder) {
+        try (Stream<Path> files = Files.walk(folder)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException | UncheckedIOException e) {
+            LOGGER.warn("Couldn't remove {}: {}", folder, e.toString());
+        }
     }
 
     /**

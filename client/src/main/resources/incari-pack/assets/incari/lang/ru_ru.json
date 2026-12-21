@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "Не удаётся записать файл повтора.",
   "The world couldn't be recorded.": "Не удалось записать мир.",
   "Old replays deleted": "Старые повторы удалены",
-  "%s deleted to stay under %s MB": "Удалено %s, чтобы уложиться в %s МБ"
+  "%s deleted to stay under %s MB": "Удалено %s, чтобы уложиться в %s МБ",
+  "Import World": "Импорт мира",
+  "Export": "Экспорт",
+  "Add a world from a .zip file.": "Добавляет мир из файла .zip.",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "Сохраняет этот мир в файл .zip, чтобы хранить, делиться или импортировать в другом месте.",
+  "Exporting World": "Экспорт мира",
+  "World exported": "Мир экспортирован",
+  "Couldn't export the world": "Не удалось экспортировать мир",
+  "Choose a world's .zip, or drop it here.": "Выберите .zip мира или перетащите его сюда.",
+  "Importing...": "Импорт...",
+  "Couldn't find a world in that file.": "В этом файле мир не найден.",
+  "Any Java Edition world works, zipped.": "Подойдёт любой мир Java Edition в .zip.",
+  "It's added as a new world.": "Он добавится как новый мир.",
+  "Your other worlds don't change.": "Другие ваши миры не изменятся.",
+  "Open Saves Folder": "Открыть папку миров",
+  "Choose File": "Выбрать файл"
 }

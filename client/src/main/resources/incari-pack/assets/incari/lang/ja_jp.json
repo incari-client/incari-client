@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "リプレイファイルを書き込めません。",
   "The world couldn't be recorded.": "ワールドを録画できませんでした。",
   "Old replays deleted": "古いリプレイを削除しました",
-  "%s deleted to stay under %s MB": "%2$s MB以内に収めるため%1$s件削除しました"
+  "%s deleted to stay under %s MB": "%2$s MB以内に収めるため%1$s件削除しました",
+  "Import World": "ワールドをインポート",
+  "Export": "エクスポート",
+  "Add a world from a .zip file.": ".zipファイルからワールドを追加します。",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "このワールドを.zipファイルとして保存します。保管や共有、別の場所でのインポートに使えます。",
+  "Exporting World": "ワールドをエクスポート中",
+  "World exported": "ワールドをエクスポートしました",
+  "Couldn't export the world": "ワールドをエクスポートできませんでした",
+  "Choose a world's .zip, or drop it here.": "ワールドの.zipを選ぶか、ここにドロップ。",
+  "Importing...": "インポート中...",
+  "Couldn't find a world in that file.": "そのファイルにワールドが見つかりません。",
+  "Any Java Edition world works, zipped.": "Java Editionのワールドの.zipが使えます。",
+  "It's added as a new world.": "新しいワールドとして追加されます。",
+  "Your other worlds don't change.": "ほかのワールドは変わりません。",
+  "Open Saves Folder": "セーブフォルダーを開く",
+  "Choose File": "ファイルを選択"
 }

@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "無法寫入重播檔案。",
   "The world couldn't be recorded.": "無法錄製這個世界。",
   "Old replays deleted": "已刪除舊重播",
-  "%s deleted to stay under %s MB": "已刪除 %1$s 個，以保持在 %2$s MB 以內"
+  "%s deleted to stay under %s MB": "已刪除 %1$s 個，以保持在 %2$s MB 以內",
+  "Import World": "匯入世界",
+  "Export": "匯出",
+  "Add a world from a .zip file.": "從 .zip 檔案新增世界。",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "將此世界儲存為 .zip 檔案，以便保留、分享或在別處匯入。",
+  "Exporting World": "正在匯出世界",
+  "World exported": "世界已匯出",
+  "Couldn't export the world": "無法匯出世界",
+  "Choose a world's .zip, or drop it here.": "選擇世界的 .zip，或拖放到這裡。",
+  "Importing...": "正在匯入...",
+  "Couldn't find a world in that file.": "在該檔案中找不到世界。",
+  "Any Java Edition world works, zipped.": "任何 Java 版世界的 .zip 都可以。",
+  "It's added as a new world.": "它會新增為新的世界。",
+  "Your other worlds don't change.": "你的其他世界不會改變。",
+  "Open Saves Folder": "開啟存檔資料夾",
+  "Choose File": "選擇檔案"
 }

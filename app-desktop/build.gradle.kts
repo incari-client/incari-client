@@ -251,6 +251,13 @@ tasks.register<JavaExec>("smokeLayout") {
     runsGame(repoRoot.dir("run/smoke-layout").asFile, providers.provider { "IncariSmoke" }, "layout")
 }
 
+// Import World and Export on the world list: a world out as a zip and back in as a second one.
+tasks.register<JavaExec>("smokeWorlds") {
+    group = "verification"
+    description = "Exports a world from the world list, imports it again, and checks the list's layout at six GUI sizes."
+    runsGame(repoRoot.dir("run/smoke-worlds").asFile, providers.provider { "IncariSmoke" }, "worlds")
+}
+
 // The HUD editor (ADR 0049) from the module menu, dragged and resized in both GUI presets.
 tasks.register<JavaExec>("smokeHudEditor") {
     group = "verification"

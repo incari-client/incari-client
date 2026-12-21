@@ -106,5 +106,20 @@ class WorldImportTest {
         assertThatThrownBy(() -> WorldImport.importOne(zip, temp.resolve("saves")))
                 .isInstanceOf(IOException.class);
         assertThat(temp.resolve("outside.txt")).doesNotExist();
+        assertThat(temp.resolve("saves/Evil")).doesNotExist();
+    }
+
+    @Test
+    void anExportIsNamedAfterTheWorldAndImportsUnderItsFolder() throws IOException {
+        Path world = world("New World");
+        Path exports = temp.resolve("exports");
+
+        Path first = WorldExport.writeFile(world, "New World", "My: Castle?", exports);
+        Path second = WorldExport.writeFile(world, "New World", "My: Castle?", exports);
+
+        assertThat(first.getFileName().toString()).isEqualTo("My_ Castle_.zip");
+        assertThat(second).isNotEqualTo(first).exists();
+        assertThat(WorldImport.importOne(first, temp.resolve("saves"))).isEqualTo("New World");
+        assertThat(WorldExport.fileName("  ", "world-1")).isEqualTo("world-1");
     }
 }

@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "Die Replay-Datei kann nicht geschrieben werden.",
   "The world couldn't be recorded.": "Die Welt konnte nicht aufgenommen werden.",
   "Old replays deleted": "Alte Replays gelöscht",
-  "%s deleted to stay under %s MB": "%s gelöscht, um unter %s MB zu bleiben"
+  "%s deleted to stay under %s MB": "%s gelöscht, um unter %s MB zu bleiben",
+  "Import World": "Welt importieren",
+  "Export": "Exportieren",
+  "Add a world from a .zip file.": "Fügt eine Welt aus einer .zip-Datei hinzu.",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "Speichert diese Welt als .zip-Datei: zum Aufbewahren, Teilen oder Importieren auf einem anderen Gerät.",
+  "Exporting World": "Welt wird exportiert",
+  "World exported": "Welt exportiert",
+  "Couldn't export the world": "Welt konnte nicht exportiert werden",
+  "Choose a world's .zip, or drop it here.": "Wähle die .zip einer Welt oder zieh sie hierher.",
+  "Importing...": "Wird importiert ...",
+  "Couldn't find a world in that file.": "In dieser Datei wurde keine Welt gefunden.",
+  "Any Java Edition world works, zipped.": "Jede gezippte Java-Edition-Welt geht.",
+  "It's added as a new world.": "Sie wird als neue Welt hinzugefügt.",
+  "Your other worlds don't change.": "Deine anderen Welten bleiben unverändert.",
+  "Open Saves Folder": "Speicherordner öffnen",
+  "Choose File": "Datei wählen"
 }

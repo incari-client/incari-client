@@ -1328,5 +1328,20 @@
   "The replay file can't be written.": "Не вдається записати файл повтору.",
   "The world couldn't be recorded.": "Не вдалося записати світ.",
   "Old replays deleted": "Старі повтори видалено",
-  "%s deleted to stay under %s MB": "Видалено %s, щоб вкластися в %s МБ"
+  "%s deleted to stay under %s MB": "Видалено %s, щоб вкластися в %s МБ",
+  "Import World": "Імпорт світу",
+  "Export": "Експорт",
+  "Add a world from a .zip file.": "Додає світ із файлу .zip.",
+  "Save this world as a .zip file, to keep, share or import elsewhere.": "Зберігає цей світ у файл .zip, щоб зберегти, поділитися чи імпортувати деінде.",
+  "Exporting World": "Експорт світу",
+  "World exported": "Світ експортовано",
+  "Couldn't export the world": "Не вдалося експортувати світ",
+  "Choose a world's .zip, or drop it here.": "Виберіть .zip світу або перетягніть його сюди.",
+  "Importing...": "Імпорт...",
+  "Couldn't find a world in that file.": "У цьому файлі світ не знайдено.",
+  "Any Java Edition world works, zipped.": "Підійде будь-який світ Java Edition у .zip.",
+  "It's added as a new world.": "Він додасться як новий світ.",
+  "Your other worlds don't change.": "Інші ваші світи не зміняться.",
+  "Open Saves Folder": "Відкрити теку світів",
+  "Choose File": "Вибрати файл"
 }

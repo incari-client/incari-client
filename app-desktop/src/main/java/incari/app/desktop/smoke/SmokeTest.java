@@ -180,6 +180,8 @@ public final class SmokeTest {
                 fitScenario();
             } else if (mode.equals("layout")) {
                 layoutScenario();
+            } else if (mode.equals("worlds")) {
+                worldsScenario();
             } else if (mode.equals("cosmetics")) {
                 cosmeticsScenario();
             } else if (mode.equals("mesher")) {
@@ -1758,6 +1760,11 @@ public final class SmokeTest {
         screens.put(
                 "multiplayer",
                 () -> new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new TitleScreen()));
+        screens.put("import-world", () -> new incari.client.world.WorldImportScreen(new TitleScreen(), () -> {}));
+        // With no worlds the list opens Create New World, which then has Import World.
+        screens.put(
+                "worlds",
+                () -> new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new TitleScreen()));
         screens.put(
                 "edit-server",
                 () -> new net.minecraft.client.gui.screens.ManageServerScreen(
@@ -1917,6 +1924,165 @@ public final class SmokeTest {
         });
         Files.createDirectories(directory);
         Files.writeString(directory.resolve("layout.txt"), all.isEmpty() ? "No problems.\n" : all.toString());
+    }
+
+    /**
+     * Import World and Export on the world list ({@code WorldButtons}): a new world exported with the
+     * button, its zip imported as a second world, a file that holds none turned down; and the list's
+     * layout at each of {@link #LAYOUT_SIZES}.
+     */
+    private void worldsScenario() throws Exception {
+        waitForTitle();
+        takeControl();
+        newSurvivalWorld();
+        boolean loaded = waitUntil(Duration.ofMinutes(3), () -> inWorld() && player().tickCount > 20);
+        report.check("worlds: a world to export", loaded, loaded ? "" : stateDescription());
+        if (!loaded) {
+            return;
+        }
+        onGameThread(() -> {
+            minecraft.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE);
+            return null;
+        });
+        waitUntil(Duration.ofSeconds(30), () -> minecraft.level == null);
+        Path game = minecraft.gameDirectory.toPath();
+        java.util.Set<Path> zipsBefore = listed(game.resolve("exports"));
+        java.util.Set<Path> worldsBefore = listed(minecraft.getLevelSource().getBaseDir());
+
+        onGameThread(() -> {
+            minecraft.gui.setScreen(
+                    new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new TitleScreen()));
+            return null;
+        });
+        boolean shown = waitUntil(Duration.ofSeconds(20), () -> worldList() != null && firstWorld() != null);
+        report.check("worlds: the list shows it", shown, stateDescription());
+        if (!shown) {
+            return;
+        }
+        sleep(Duration.ofMillis(300));
+        report.check("worlds: Export is off with none selected", !buttonActive("Export"), "");
+        onGameThread(() -> {
+            java.util.Objects.requireNonNull(worldList()).setSelected(firstWorld());
+            return null;
+        });
+        sleep(Duration.ofMillis(300));
+        report.check("worlds: Export is on for the selected one", buttonActive("Export"), "");
+        for (int[] size : LAYOUT_SIZES) {
+            if (!windowSize(size[0], size[1])) {
+                continue;
+            }
+            guiScale(size[2]);
+            java.util.List<String> problems = onGameThread(
+                    () -> LayoutCheck.problems(minecraft, java.util.Objects.requireNonNull(minecraft.gui.screen())));
+            report.check(
+                    "worlds: list layout at " + size[0] + "x" + size[1] + "/" + size[2],
+                    problems.isEmpty(),
+                    String.join("; ", problems));
+            screenshot("worlds-list-" + size[0] + "x" + size[1]);
+        }
+        onGameThread(() -> {
+            java.util.Objects.requireNonNull(worldList()).setSelected(firstWorld());
+            return null;
+        });
+        sleep(Duration.ofMillis(300));
+
+        clickButton("Export");
+        boolean back = waitUntil(
+                Duration.ofMinutes(1),
+                () -> worldList() != null && listed(game.resolve("exports")).size() > zipsBefore.size());
+        java.util.Set<Path> zips = listed(game.resolve("exports"));
+        zips.removeAll(zipsBefore);
+        report.check("worlds: exported, and back on the list", back && zips.size() == 1, zips.toString());
+        if (zips.size() != 1) {
+            return;
+        }
+        Path zip = zips.iterator().next();
+
+        clickButton("Import World");
+        boolean open = waitUntil(
+                Duration.ofSeconds(5), () -> minecraft.gui.screen() instanceof incari.client.world.WorldImportScreen);
+        report.check("worlds: Import World opens", open, stateDescription());
+        Path notWorld = Files.writeString(directory.resolve("notes.txt"), "no world here");
+        dropOnScreen(notWorld);
+        sleep(Duration.ofSeconds(1));
+        screenshot("worlds-import-refused");
+        report.check(
+                "worlds: a file with no world leaves the screen open",
+                onGameThread(() -> minecraft.gui.screen() instanceof incari.client.world.WorldImportScreen)
+                        && listed(minecraft.getLevelSource().getBaseDir()).equals(worldsBefore),
+                stateDescription());
+        dropOnScreen(zip);
+        boolean imported = waitUntil(
+                Duration.ofMinutes(1),
+                () -> worldList() != null
+                        && listed(minecraft.getLevelSource().getBaseDir()).size() == worldsBefore.size() + 1);
+        report.check("worlds: imported, and back on the list", imported, stateDescription());
+        sleep(Duration.ofSeconds(1));
+        screenshot("worlds-imported");
+        long rows = onGameThread(() -> java.util.Objects.requireNonNull(worldList()).children().stream()
+                .filter(
+                        net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry.class
+                                ::isInstance)
+                .count());
+        report.check("worlds: the list has the new world", rows == worldsBefore.size() + 1, rows + " rows");
+    }
+
+    private void dropOnScreen(Path file) {
+        onGameThread(() -> {
+            java.util.Objects.requireNonNull(minecraft.gui.screen()).onFilesDrop(java.util.List.of(file));
+            return null;
+        });
+    }
+
+    private static java.util.Set<Path> listed(Path folder) {
+        if (!Files.isDirectory(folder)) {
+            return new java.util.HashSet<>();
+        }
+        try (java.util.stream.Stream<Path> files = Files.list(folder)) {
+            return new java.util.HashSet<>(files.toList());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** The world list on the screen shown, if it's the one shown. Game thread. */
+    private net.minecraft.client.gui.screens.worldselection.@Nullable WorldSelectionList worldList() {
+        Screen screen = minecraft.gui.screen();
+        if (screen != null) {
+            for (var child : screen.children()) {
+                if (child instanceof net.minecraft.client.gui.screens.worldselection.WorldSelectionList list) {
+                    return list;
+                }
+            }
+        }
+        return null;
+    }
+
+    private net.minecraft.client.gui.screens.worldselection.WorldSelectionList.@Nullable WorldListEntry firstWorld() {
+        var list = worldList();
+        if (list != null) {
+            for (var entry : list.children()) {
+                if (entry
+                        instanceof
+                        net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry world) {
+                    return world;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean buttonActive(String label) {
+        return onGameThread(() -> {
+            for (var child :
+                    java.util.Objects.requireNonNull(minecraft.gui.screen()).children()) {
+                if (child instanceof AbstractWidget widget
+                        && widget.getMessage().getString().equals(label)) {
+                    return widget.active;
+                }
+            }
+            return false;
+        });
     }
 
     /**
