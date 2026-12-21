@@ -24,6 +24,7 @@ npm ci
 npm run check                     # TypeScript types, lint, format, tests
 ./incari rebuild --check          # patches/ matches work/client's commits
 ./incari copycheck
+./gradlew :app-web:shaders        # every shader translates to GLSL ES; uses glslang if installed
 (cd rust && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
 # CI also runs the guard scripts in tools/ci/
 
@@ -42,7 +43,7 @@ cargo test --manifest-path rust/Cargo.toml <filter>
 ./gradlew :app-web:teavm          # browser build: 10-30 minutes, 20 GB heap. -Pteavm.fast = Fast (JSPI), -Pteavm.release = optimized
 ./gradlew :app-web:serve          # http://localhost:8080/
 ./gradlew :app-web:browserCheck   # headless Chromium until the game loop ticks; -Pbrowser.steps=... drives the page
-./incari build                    # both release builds into dist/web/
+./incari build                    # the release builds (Fast, Compatible, and Rust if its tools are installed) into dist/web/
 ```
 
 - To test one TeaVM or class library behaviour, compile a probe (seconds) instead of the game: `app-web/probes/run.sh <Name> [-Pteavm.fast]`.
@@ -68,9 +69,9 @@ cd ../.. && ./incari rebuild      # regenerates patches/; then commit those file
 
 ## Architecture
 
-`ARCHITECTURE.md` has the layers and module table, and each module's `README.md` has its code map and invariants. The parts that span modules:
+`ARCHITECTURE.md` has the layers and module table, and each module's `README.md` has its code map and invariants. Its rules are in its `AGENTS.md`: read it before changing that module. The parts that span modules:
 
-- **The game reaches the machine only through `platform-api`** (window, input, audio, files, threads, networking). `platform-desktop` implements it with LWJGL and `platform-web` with TeaVM JSO and TypeScript. `app-desktop` and `app-web` each wire the same game to one platform.
+- **The game reaches the machine only through `platform-api`** (window, input, audio, files, threads, networking). `platform-desktop` implements it with LWJGL and `platform-web` with TeaVM JSO and plain JavaScript workers. `app-desktop` and `app-web` each wire the same game to one platform.
 - **Graphics plug in lower**, at Mojang's own `GpuDevice` API: the desktop keeps Mojang's OpenGL backend and the browser uses `render-webgl2`, with the game's shaders translated to GLSL ES at build time (`tools/shaders`).
 - **`client` compiles the vendor tree and Incari's adapters together**, because calls go both ways. Vendor code compiles without lint; `strictCompile` rechecks Incari's half. Keep `client` a thin adapter and put logic in the strict modules (`net`, `mesher`, `framework`, `features/*`, `online`), which see no game types.
 - **Features** (`features/<name>`) depend on `:framework` only and see the game through its `Game` interface; `incari.client.modules` in `client` fills that in and fires the events. Adding one touches `settings.gradle.kts`, `gradle/module-boundaries.txt`, `client/build.gradle.kts`, `incari.client.modules.Features` and the table in `features/README.md` (its Rust column is checked by CI). Module, setting and HUD element ids are saved in player profiles, so never rename one.
